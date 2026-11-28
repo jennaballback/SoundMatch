@@ -1,4 +1,4 @@
-"""SoundMatch: the music project web app.
+﻿"""SoundMatch: the music project web app.
 
 Run it with:
     streamlit run app.py
@@ -756,7 +756,7 @@ with st.sidebar:
     # format_func only changes what's shown: page is still "Search" or
     # "US top tracks". :material/...: puts a Google Material icon in the label.
     icons = {"Search": ":material/search:", "US top tracks": ":material/trending_up:",
-             "Artists": ":material/person:", "Genres": ":material/category:"}
+             "Artists": ":material/person:", "Genres": ":material/grid_view:"}
     pages = list(icons)
     # An artist link opens the app with ?page=Artists&artist=... in the
     # address, so start on that page when it's there. A song link opens it

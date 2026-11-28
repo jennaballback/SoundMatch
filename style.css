@@ -235,3 +235,47 @@ a.artist-circle:hover { background-color: #1c1c1c; }
 .recent-empty { padding: 0.2rem 0 0.1rem 0; line-height: 1.5; }
 /* Less empty space above the SoundMatch title */
 [data-testid="stSidebarHeader"] { height: 2.6rem; margin-bottom: 0; padding-top: 0.6rem; }
+
+/* Sidebar v3: the title and the menu share one dark panel, with smaller
+   menu text, like the preview. */
+[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.brand) {
+    background-color: #121212; border-radius: 10px 10px 0 0; padding: 1rem 1.1rem 0.9rem 1.1rem;
+}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"]:has(.brand) { margin-bottom: 0; }
+[data-testid="stSidebar"] .brand { font-size: 1.7rem; }
+[data-testid="stSidebar"] .tagline { font-size: 0.85rem; margin: 0.3rem 0 0 0; }
+[data-testid="stSidebar"] [data-testid="stElementContainer"]:has([role="radiogroup"]) { margin-top: -1rem; }
+[data-testid="stSidebar"] [data-testid="stRadio"] { border-radius: 0 0 10px 10px; padding: 0 0.5rem 0.5rem 0.5rem; }
+[data-testid="stSidebar"] [role="radiogroup"] { gap: 0.15rem; }
+[data-testid="stSidebar"] [role="radiogroup"] label { padding: 0.5rem 0.8rem; min-height: 0; border-radius: 6px; }
+[data-testid="stSidebar"] [role="radiogroup"] label p { font-size: 1.05rem; }
+[data-testid="stSidebar"] [role="radiogroup"] label span[role="img"] { font-size: 1.3rem; margin-right: 0.55rem; line-height: 1; vertical-align: -0.25rem; }
+[data-testid="stSidebar"] [role="radiogroup"] label p { line-height: 1.3; margin: 0; }
+
+/* Move the title box to the very top. The header strip above it shrinks to
+   a thin gap, and the collapse arrows sit inside the box's top-right corner. */
+[data-testid="stSidebarHeader"] { height: 0.8rem; padding: 0; margin: 0; position: relative; z-index: 5; overflow: visible; }
+[data-testid="stSidebarCollapseButton"] { position: absolute; top: 1.2rem; right: 1.4rem; }
+
+/* The menu box is the main thing: bigger page names. The two boxes under it
+   are smaller and quieter, so the menu is what you notice first. */
+[data-testid="stSidebar"] [role="radiogroup"] { gap: 0.25rem; }
+[data-testid="stSidebar"] [role="radiogroup"] label { padding: 0.65rem 0.8rem; }
+[data-testid="stSidebar"] [role="radiogroup"] label p { font-size: 1.2rem; }
+[data-testid="stSidebar"] [role="radiogroup"] label span[role="img"] { font-size: 1.45rem; margin-right: 0.65rem; }
+.st-key-recent_panel, .sidebar-panel { padding: 0.6rem 0.6rem; margin-top: 0.2rem; }
+.st-key-recent_panel { gap: 0.1rem; }
+.panel-title { font-size: 0.8rem; }
+.st-key-recent_panel button p { font-size: 0.72rem; }
+.recent-row { gap: 0.55rem; padding: 0.25rem 0.25rem; }
+.recent-pic { width: 30px; height: 30px; }
+.recent-pic.letter { font-size: 0.8rem; }
+.recent-text .name { font-size: 0.78rem; }
+.recent-text .sub { font-size: 0.68rem; }
+.recent-empty { font-size: 0.74rem; }
+.panel-label { font-size: 0.64rem; margin-bottom: 0.2rem; }
+.pulse-row { font-size: 0.74rem; padding: 0.25rem 0; }
+.pulse-row .up { font-size: 0.64rem; }
+.sidebar-foot { font-size: 0.72rem; }
+.recent-text { line-height: 1.3; }
+.st-key-recent_panel button { min-height: 0; padding: 0.1rem 0.3rem; }
