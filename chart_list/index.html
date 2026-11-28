@@ -127,6 +127,25 @@
     document.body.appendChild(script);
   }
 
+  // Lower case, no accents, no "(feat. X)" parts, only letters and numbers.
+  function plain(text) {
+    return (text || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+      .replace(/\(.*?\)|\[.*?\]| - .*$/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  // Same check as same_song() in app.py: artist and title match, or one
+  // contains the other ("Tyler, The Creator" vs "Tyler"). Deezer's search
+  // always returns something, so without this check a different song's
+  // cover could show up.
+  function sameSong(row, result) {
+    const pairs = [
+      [plain(row.artist), plain(result.artist && result.artist.name)],
+      [plain(row.name), plain(result.title)]
+    ];
+    return pairs.every(function (p) {
+      return p[0] && p[1] && (p[0].indexOf(p[1]) !== -1 || p[1].indexOf(p[0]) !== -1);
+    });
+  }
+
   function findCover(row, done) {
     if (row.track_id && row.track_id.indexOf("deezer:") === 0) {
       deezer("track/" + row.track_id.slice(7), function (d) {
@@ -134,11 +153,18 @@
       });
       return;
     }
+    // Look at the top 10 results and only take the same song. If none
+    // match, the row keeps its music note instead of a wrong cover.
+    const pickCover = function (d) {
+      const hit = ((d && d.data) || []).find(function (r) { return r.album && sameSong(row, r); });
+      return hit ? hit.album.cover_small : "";
+    };
     const q = 'artist:"' + row.artist + '" track:"' + row.name + '"';
-    deezer("search?limit=1&q=" + encodeURIComponent(q), function (d) {
-      if (d && d.data && d.data.length) { done(d.data[0].album.cover_small); return; }
-      deezer("search?limit=1&q=" + encodeURIComponent(row.name + " " + row.artist), function (d2) {
-        done(d2 && d2.data && d2.data.length ? d2.data[0].album.cover_small : "");
+    deezer("search?limit=10&q=" + encodeURIComponent(q), function (d) {
+      const url = pickCover(d);
+      if (url) { done(url); return; }
+      deezer("search?limit=10&q=" + encodeURIComponent(row.name + " " + row.artist), function (d2) {
+        done(pickCover(d2));
       });
     });
   }

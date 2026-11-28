@@ -399,3 +399,18 @@ a.artist-circle:hover { background-color: #1c1c1c; }
 .st-key-chart_date_box { position: relative; z-index: 1000; }
 .st-key-chart_date_box [data-testid="stElementContainer"] { height: 72px; overflow: visible; }
 .st-key-chart_date_box iframe { position: relative; z-index: 1000; }
+
+/* Keep the song panel in view while you scroll down the chart. */
+[data-testid="stColumn"]:has(.st-key-chart_panel) { position: sticky; top: 3.5rem; align-self: flex-start; }
+.st-key-chart_panel .panel-cover { aspect-ratio: 2; }
+
+/* The song panel is short enough to fit on the screen, so its bottom edge
+   always shows. On a very short window it scrolls inside itself. */
+.st-key-chart_panel { max-height: calc(100vh - 4.5rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; }
+.st-key-chart_panel .panel-cover { aspect-ratio: auto; height: 150px; }
+.st-key-chart_panel .your-name { margin-top: 0.6rem; font-size: 1.3rem; }
+.st-key-chart_panel .your-bar { margin: 0.3rem 0; }
+.st-key-chart_panel .panel-label { margin-top: 0.7rem; }
+.st-key-chart_panel .panel-match { padding: 0.3rem 0.4rem; }
+/* The green fade scrolls away with the title instead of staying on screen. */
+[data-testid="stMain"]:has(.chart-hero) { background-attachment: local; }
