@@ -92,7 +92,6 @@
       el.appendChild(cell("div", "move " + move[0], move[1]));
       const cover = cell("div", "cover", "♫");
       cover.setAttribute("data-key", row.key);
-      el.appendChild(cover);
       const text = document.createElement("div");
       text.className = "text";
       text.appendChild(cell("div", "name", row.name));
@@ -107,7 +106,6 @@
         send("streamlit:setComponentValue", {value: row.key, dataType: "json"});
       });
       list.appendChild(el);
-      showCover(row, cover);
     });
     send("streamlit:setFrameHeight", {height: document.body.scrollHeight + 4});
   }
