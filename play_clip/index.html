@@ -1,0 +1,118 @@
+﻿<!DOCTYPE html>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  button {
+    width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer;
+    background: #1ed760; color: #000000; font-size: 15px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  button:hover { transform: scale(1.05); }
+</style>
+<button id="play" title="Play a 30 second clip">&#9654;</button>
+<audio id="clip" preload="none"></audio>
+
+<script>
+  // The green play button on the Search page (results_page.py shows it).
+  // Click it and Deezer's free 30 second clip of the song plays right
+  // here, without leaving the page. Click again to pause.
+  //
+  // The clip's address comes from Deezer's free API (no key needed), asked
+  // the same way the search box asks for album covers (JSONP). If Deezer
+  // has no clip for the song, the button opens the song on Spotify instead.
+
+  const button = document.getElementById("play");
+  const clip = document.getElementById("clip");
+  let song = null;        // {track_id, name, artist, fallback_url}
+  let looked = false;     // have we asked Deezer yet?
+
+  function send(type, data) {
+    window.parent.postMessage(Object.assign({isStreamlitMessage: true, type: type}, data), "*");
+  }
+
+  window.addEventListener("message", function (event) {
+    if (!event.data || event.data.type !== "streamlit:render") return;
+    song = event.data.args || {};
+  });
+
+  // ---- Asking Deezer (same JSONP trick as song_search/index.html) ------
+  let callbackCount = 0;
+  function deezer(path, done) {
+    const name = "deezerAnswer" + (callbackCount++);
+    const script = document.createElement("script");
+    const finish = function (data) { delete window[name]; script.remove(); done(data); };
+    window[name] = finish;
+    script.onerror = function () { finish(null); };
+    script.src = "https://api.deezer.com/" + path +
+      (path.indexOf("?") === -1 ? "?" : "&") + "output=jsonp&callback=" + name;
+    document.body.appendChild(script);
+  }
+
+  // Lower case, no accents, no "(feat. X)" parts, only letters and numbers.
+  function plain(text) {
+    return (text || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+      .replace(/\(.*?\)|\[.*?\]| - .*$/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  // Same check as same_song() in app.py: artist and title match, or one
+  // contains the other ("Tyler, The Creator" vs "Tyler").
+  function sameSong(result) {
+    const pairs = [
+      [plain(song.artist), plain(result.artist && result.artist.name)],
+      [plain(song.name), plain(result.title)]
+    ];
+    return pairs.every(function (p) {
+      return p[0] && p[1] && (p[0].indexOf(p[1]) !== -1 || p[1].indexOf(p[0]) !== -1);
+    });
+  }
+
+  function findClip(done) {
+    // Songs added from Deezer already have a Deezer id.
+    if (song.track_id.indexOf("deezer:") === 0) {
+      deezer("track/" + song.track_id.slice(7), function (d) { done(d && d.preview); });
+      return;
+    }
+    const q = 'artist:"' + song.artist + '" track:"' + song.name + '"';
+    deezer("search?limit=10&q=" + encodeURIComponent(q), function (d) {
+      const hit = ((d && d.data) || []).find(function (r) { return r.preview && sameSong(r); });
+      if (hit) { done(hit.preview); return; }
+      deezer("search?limit=10&q=" + encodeURIComponent(song.name + " " + song.artist), function (d2) {
+        const hit2 = ((d2 && d2.data) || []).find(function (r) { return r.preview && sameSong(r); });
+        done(hit2 && hit2.preview);
+      });
+    });
+  }
+
+  // ---- The button --------------------------------------------------------
+  // Deezer is asked as soon as the song shows, so the clip is ready by the
+  // time you click (some browsers only let sound start right on a click).
+  let clipUrl;            // undefined = still asking, "" = Deezer has none
+  let wantPlay = false;   // clicked before Deezer answered
+
+  function showPlaying(playing) {
+    button.innerHTML = playing ? "&#10074;&#10074;" : "&#9654;";
+    button.title = playing ? "Pause" : "Play a 30 second clip";
+  }
+  clip.addEventListener("play", function () { showPlaying(true); });
+  clip.addEventListener("pause", function () { showPlaying(false); });
+  clip.addEventListener("ended", function () { showPlaying(false); });
+
+  function lookUp() {
+    if (looked || !song || !song.track_id) return;
+    looked = true;
+    findClip(function (url) {
+      clipUrl = url || "";
+      if (clipUrl) clip.src = clipUrl;
+      if (wantPlay) { wantPlay = false; button.click(); }
+    });
+  }
+  window.addEventListener("message", lookUp);
+
+  button.addEventListener("click", function () {
+    if (clipUrl === undefined) { wantPlay = true; lookUp(); return; }
+    if (clipUrl) { clip.paused ? clip.play() : clip.pause(); return; }
+    // No clip on Deezer: open the song on Spotify instead.
+    if (song && song.fallback_url) window.open(song.fallback_url, "_blank");
+  });
+
+  send("streamlit:componentReady", {apiVersion: 1});
+  send("streamlit:setFrameHeight", {height: 46});
+</script>

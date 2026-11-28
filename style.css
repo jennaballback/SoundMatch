@@ -348,3 +348,11 @@ a.artist-circle:hover { background-color: #1c1c1c; }
    search box and the results all move up. */
 [data-testid="stMainBlockContainer"]:has(.mini-brand) { padding-top: 2.4rem; }
 .mini-brand { margin: 0 0 0.5rem 0; line-height: 1.1; }
+
+/* Your song's box, now built from separate pieces so the play button can
+   play the clip right on the page (results_page.py, play_clip). */
+.st-key-your_song { background-color: #181818; border-radius: 12px; padding: 1.2rem; gap: 0.6rem; }
+.st-key-your_song [data-testid="stMarkdownContainer"] { margin-bottom: 0; }
+.st-key-your_song .your-sub { margin-bottom: 0; }
+.st-key-your_song .your-label { margin-top: 0.6rem; }
+.matches-title { margin-top: 0.2rem; }
