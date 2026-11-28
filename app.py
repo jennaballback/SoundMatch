@@ -38,6 +38,8 @@ import psycopg
 import requests
 import streamlit as st
 import streamlit.components.v1 as components
+from artists_page import show_overview as artists_overview
+from genres_page import show_overview as genres_overview
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent
@@ -880,11 +882,16 @@ elif page == "Artists":
         wanted = (st.query_params.get("artist") or "").lower()
         st.session_state["artist_pick"] = next(
             (n for n in names if n.lower() == wanted), None)
+    # With no artist picked, the banner comes first and the search box under it.
+    if not st.session_state.get("artist_pick"):
+        banner("ARTISTS", "Artists",
+               "See who's on the chart right now, or look up any artist.")
     artist = st.selectbox("Artist", names, index=None, key="artist_pick",
-                          placeholder="Type an artist's name")
+                          placeholder=f"Search {len(names):,} artists",
+                          label_visibility="collapsed")
     if not artist:
-        banner("ARTISTS", "Artist pages",
-               "Pick an artist to see their songs, their chart history and how they sound.")
+        # The rows of artist photos live in artists_page.py.
+        artists_overview(run_query)
     else:
         # Keep the address in step with the picked artist. Only when it
         # changed, since each change adds a step to the browser's history.
@@ -925,7 +932,7 @@ elif page == "Artists":
         )
 
 # ---------------------------------------------------------------------
-# Page 4: genres. Every genre as a chip; pick one to see its sound,
+# Page 4: genres. Chart tiles and a card per genre; pick one to see its sound,
 # the genres closest to it and its most popular songs.
 # ---------------------------------------------------------------------
 else:
@@ -937,15 +944,16 @@ else:
     if "genre_pick" not in st.session_state:
         wanted = st.query_params.get("genre")
         st.session_state["genre_pick"] = wanted if wanted in names else None
-    genre = st.selectbox("Genre", names, index=None, key="genre_pick",
-                         placeholder="Type a genre")
-    if not genre:
+    # With no genre picked, the banner comes first and the search box under it.
+    if not st.session_state.get("genre_pick"):
         banner("GENRES", "Explore genres",
-               f"{len(genres)} genres. Pick one to see how it sounds, its top songs "
-               "and the genres that sound most like it.")
-        st.markdown('<div class="chips">'
-                    + "".join(genre_link(name, f"{songs:,}") for name, songs in genres)
-                    + "</div>", unsafe_allow_html=True)
+               "Start with what's big on the chart, or browse every genre by how it sounds.")
+    genre = st.selectbox("Genre", names, index=None, key="genre_pick",
+                         placeholder=f"Search {len(names)} genres",
+                         label_visibility="collapsed")
+    if not genre:
+        # The chart tiles and genre cards live in genres_page.py.
+        genres_overview(run_query)
     else:
         if st.query_params.get("genre") != genre:
             st.query_params["page"] = "Genres"

@@ -127,3 +127,51 @@ html, body, h1, h2, h3, p, label, input, .banner, .tracklist {
 .stat-value { color: #ffffff; font-size: 2rem; font-weight: 700; line-height: 1.2; }
 .stat-sub { color: #b3b3b3; font-size: 0.85rem; min-height: 1.1rem; }
 .stat-up { color: #1ed760; font-weight: 600; }
+
+/* Genres overview: "Big on the US chart today" tiles and the genre cards */
+.section-count { color: #b3b3b3; font-weight: 400; margin-left: 0.3rem; }
+.chart-genres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; margin: 0.6rem 0 1.6rem 0; }
+.chart-genre, .genre-card {
+    background-color: #1c1c1c; border-radius: 10px; color: #ffffff !important;
+    text-decoration: none !important;
+}
+.chart-genre:hover, .genre-card:hover { background-color: #2a2a2a; }
+.chart-genre { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.1rem; }
+.chart-genre .name { font-size: 1.15rem; font-weight: 800; }
+.chart-genre .count, .genre-card .count { color: #b3b3b3; font-size: 0.8rem; margin-top: 0.15rem; }
+.chart-genre .on-chart { color: #1ed760; font-size: 1.4rem; font-weight: 800; text-align: right; line-height: 1; }
+.chart-genre .on-chart span { display: block; color: #b3b3b3; font-size: 0.7rem; font-weight: 400; margin-top: 0.25rem; }
+.genre-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; margin: 0.4rem 0 1rem 0; }
+.genre-card { padding: 0.95rem 1rem; }
+.genre-card .name { font-size: 1.05rem; font-weight: 800; }
+.genre-card .count { margin-bottom: 0.7rem; }
+.mini-bars { display: flex; gap: 0.5rem; }
+.mini-bar { flex: 1; color: #8a8a8a; font-size: 0.68rem; }
+.mini-bar .track { height: 4px; background-color: #333333; border-radius: 2px; margin-top: 0.25rem; }
+.mini-bar .fill { height: 4px; background-color: #1ed760; border-radius: 2px; }
+/* Narrow screens (phones): 2 per row instead of 4 */
+@media (max-width: 800px) {
+    .chart-genres, .genre-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Artists overview: rows of round artist photos */
+.artist-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.6rem; margin: 0.6rem 0 1.4rem 0; }
+.artist-circle {
+    display: block; text-align: center; padding: 0.8rem 0.4rem; border-radius: 10px;
+    color: #ffffff !important; text-decoration: none !important;
+}
+a.artist-circle:hover { background-color: #1c1c1c; }
+.artist-photo {
+    display: block; width: 100%; max-width: 120px; aspect-ratio: 1; margin: 0 auto;
+    border-radius: 50%; object-fit: cover; background-color: #2a2a2a;
+}
+.artist-photo.initials {
+    display: flex; align-items: center; justify-content: center;
+    color: #777777; font-size: 1.8rem; font-weight: 800;
+}
+.artist-circle .name { font-weight: 700; font-size: 0.92rem; margin-top: 0.6rem; }
+.artist-circle .note { color: #8a8a8a; font-size: 0.78rem; margin-top: 0.15rem; }
+/* Narrow screens (phones): 4 per row instead of 8 */
+@media (max-width: 800px) {
+    .artist-row { grid-template-columns: repeat(4, 1fr); }
+}
