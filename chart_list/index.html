@@ -1,0 +1,166 @@
+﻿<!DOCTYPE html>
+<style>
+  html, body {
+    margin: 0; padding: 0; background: transparent; color: #ffffff; overflow: hidden;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  }
+  .row {
+    display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 14px;
+    border-radius: 8px; cursor: pointer;
+  }
+  .row:hover { background: #1a1a1a; }
+  .row.on { background: #1f1f1f; box-shadow: inset 3px 0 0 #1ed760; }
+  .num { width: 26px; text-align: right; color: #b3b3b3; font-size: 16px; flex: none; }
+  .move { width: 40px; font-size: 13px; font-weight: 700; flex: none; white-space: nowrap; }
+  .up { color: #1ed760; }
+  .down { color: #f15e6c; }
+  .same { color: #727272; }
+  .new { color: #1ed760; font-size: 11px; letter-spacing: 0.05em; }
+  .cover {
+    width: 44px; height: 44px; flex: none; border-radius: 4px; overflow: hidden;
+    background: #2a2a2a; color: #6a6a6a; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cover img { width: 100%; height: 100%; object-fit: cover; }
+  .text { flex: 1; min-width: 0; }
+  .name, .artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .name { font-weight: 700; font-size: 16px; }
+  .artist { color: #b3b3b3; font-size: 14px; margin-top: 2px; }
+  .peak, .days { color: #b3b3b3; font-size: 14px; text-align: right; flex: none; }
+  .peak { width: 44px; }
+  .days { width: 52px; }
+  .head { height: 28px; cursor: default; color: #8a8a8a; font-size: 12px; }
+  .head:hover { background: none; }
+  .head .peak, .head .days { color: #8a8a8a; font-size: 12px; }
+</style>
+<div id="list"></div>
+
+<script>
+  // The US top tracks list (tracks_page.py shows it).
+  // One row per chart song. Click a row and this page tells app.py which
+  // song you picked, so the panel on the right shows that song. Nothing
+  // reloads, so the list stays where you scrolled it.
+  //
+  // The small album covers come from Deezer's free API, asked the same way
+  // as the search box does it (see song_search/index.html).
+
+  const list = document.getElementById("list");
+  let rows = [];
+  let picked = null;
+
+  function send(type, data) {
+    window.parent.postMessage(Object.assign({isStreamlitMessage: true, type: type}, data), "*");
+  }
+
+  window.addEventListener("message", function (event) {
+    if (!event.data || event.data.type !== "streamlit:render") return;
+    const args = event.data.args || {};
+    rows = args.rows || [];
+    picked = args.picked;
+    draw();
+  });
+
+  function moveText(row) {
+    if (row.move === "new") return ["new", "NEW"];
+    if (row.move === "up") return ["up", "▲ " + row.moved];
+    if (row.move === "down") return ["down", "▼ " + row.moved];
+    if (row.move === "same") return ["same", "–"];
+    return ["", ""];
+  }
+
+  function cell(tag, className, text) {
+    const el = document.createElement(tag);
+    el.className = className;
+    // textContent (not innerHTML) so a song name can't break the page.
+    el.textContent = text;
+    return el;
+  }
+
+  function draw() {
+    list.innerHTML = "";
+    const head = document.createElement("div");
+    head.className = "row head";
+    head.appendChild(cell("div", "text", ""));
+    head.appendChild(cell("div", "peak", "Best"));
+    head.appendChild(cell("div", "days", "Days"));
+    list.appendChild(head);
+    rows.forEach(function (row) {
+      const el = document.createElement("div");
+      el.className = "row" + (row.key === picked ? " on" : "");
+      el.appendChild(cell("div", "num", row.rank));
+      const move = moveText(row);
+      el.appendChild(cell("div", "move " + move[0], move[1]));
+      const cover = cell("div", "cover", "♫");
+      cover.setAttribute("data-key", row.key);
+      el.appendChild(cover);
+      const text = document.createElement("div");
+      text.className = "text";
+      text.appendChild(cell("div", "name", row.name));
+      text.appendChild(cell("div", "artist", row.artist));
+      el.appendChild(text);
+      el.appendChild(cell("div", "peak", "#" + row.peak));
+      el.appendChild(cell("div", "days", row.days + "d"));
+      el.addEventListener("click", function () {
+        picked = row.key;
+        Array.from(list.children).forEach(function (r) { r.classList.remove("on"); });
+        el.classList.add("on");
+        send("streamlit:setComponentValue", {value: row.key, dataType: "json"});
+      });
+      list.appendChild(el);
+      showCover(row, cover);
+    });
+    send("streamlit:setFrameHeight", {height: document.body.scrollHeight + 4});
+  }
+
+  // ---- Album covers from Deezer -----------------------------------------
+  const covers = {};      // key -> picture url ("" = none found)
+  let callbackCount = 0;
+
+  function deezer(path, done) {
+    const name = "deezerAnswer" + (callbackCount++);
+    const script = document.createElement("script");
+    const finish = function (data) { delete window[name]; script.remove(); done(data); };
+    window[name] = finish;
+    script.onerror = function () { finish(null); };
+    script.src = "https://api.deezer.com/" + path +
+      (path.indexOf("?") === -1 ? "?" : "&") + "output=jsonp&callback=" + name;
+    document.body.appendChild(script);
+  }
+
+  function findCover(row, done) {
+    if (row.track_id && row.track_id.indexOf("deezer:") === 0) {
+      deezer("track/" + row.track_id.slice(7), function (d) {
+        done(d && d.album ? d.album.cover_small : "");
+      });
+      return;
+    }
+    const q = 'artist:"' + row.artist + '" track:"' + row.name + '"';
+    deezer("search?limit=1&q=" + encodeURIComponent(q), function (d) {
+      if (d && d.data && d.data.length) { done(d.data[0].album.cover_small); return; }
+      deezer("search?limit=1&q=" + encodeURIComponent(row.name + " " + row.artist), function (d2) {
+        done(d2 && d2.data && d2.data.length ? d2.data[0].album.cover_small : "");
+      });
+    });
+  }
+
+  function paint(box, url) {
+    if (!url || !box.isConnected) return;
+    const picture = document.createElement("img");
+    picture.src = url;
+    box.innerHTML = "";
+    box.appendChild(picture);
+  }
+
+  function showCover(row, box) {
+    if (row.key in covers) { paint(box, covers[row.key]); return; }
+    covers[row.key] = "";
+    findCover(row, function (url) {
+      covers[row.key] = url;
+      // The list may have been redrawn since: paint the box showing now.
+      const now = list.querySelector('[data-key="' + CSS.escape(row.key) + '"]');
+      paint(now || box, url);
+    });
+  }
+
+  send("streamlit:componentReady", {apiVersion: 1});
+</script>

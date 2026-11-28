@@ -363,3 +363,39 @@ a.artist-circle:hover { background-color: #1c1c1c; }
 /* The play button's column is exactly as wide as the button */
 .st-key-your_song [data-testid="stColumn"]:first-child { flex: 0 0 46px !important; min-width: 46px; width: 46px !important; }
 .st-key-your_song [data-testid="stColumn"]:last-child { flex: 1 1 auto !important; width: auto !important; min-width: 0; }
+
+/* US top tracks page (tracks_page.py) */
+/* The green fade fills the whole top of the page, edge to edge. */
+[data-testid="stMain"]:has(.chart-hero) {
+    background: linear-gradient(180deg, #1d6b3e 0px, #16301f 220px, #121212 420px);
+}
+.chart-hero { padding: 1.5rem 0 1.2rem 0; }
+.chart-hero .kicker { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; color: #ffffff; }
+.chart-hero .title { font-size: 3.6rem; font-weight: 800; line-height: 1.05; margin: 0.2rem 0 0.5rem 0; color: #ffffff; }
+.chart-hero .sub { color: #d0d0d0; font-size: 1rem; }
+.st-key-chart_panel {
+    background-color: #181818; border-radius: 12px; padding: 1.2rem; gap: 0.6rem;
+    position: sticky; top: 4rem;
+}
+.st-key-chart_panel [data-testid="stMarkdownContainer"] { margin-bottom: 0; }
+.st-key-chart_panel .your-sub { margin-bottom: 0; }
+.st-key-chart_panel [data-testid="stColumn"]:first-child { flex: 0 0 46px !important; min-width: 46px; width: 46px !important; }
+.st-key-chart_panel [data-testid="stColumn"]:last-child { flex: 1 1 auto !important; width: auto !important; min-width: 0; }
+.panel-cover { display: block; width: 100%; aspect-ratio: 1.6; object-fit: cover; border-radius: 8px; background-color: #2a2a2a; }
+.panel-label { margin-top: 1rem; }
+.panel-match {
+    display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.4rem; border-radius: 6px;
+    color: #ffffff !important; text-decoration: none !important;
+}
+.panel-match:hover { background-color: #222222; }
+.panel-match .pct { color: #1ed760; font-weight: 800; }
+.panel-match-cover { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; flex-shrink: 0; background-color: #2a2a2a; }
+.st-key-chart_panel [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; }
+.st-key-chart_date { margin-bottom: 1.3rem; }
+.st-key-chart_date_box { padding-top: 3.4rem; }
+
+/* The chart date calendar opens over the page instead of pushing it down:
+   its spot keeps the closed box's height, and the open month spills out on top. */
+.st-key-chart_date_box { position: relative; z-index: 1000; }
+.st-key-chart_date_box [data-testid="stElementContainer"] { height: 72px; overflow: visible; }
+.st-key-chart_date_box iframe { position: relative; z-index: 1000; }

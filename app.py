@@ -41,6 +41,7 @@ import streamlit.components.v1 as components
 import sidebar_extras
 import search_page
 import results_page
+import tracks_page
 from artists_page import show_overview as artists_overview
 from genres_page import show_overview as genres_overview
 from dotenv import load_dotenv
@@ -72,13 +73,6 @@ LIMIT 8
 """
 
 SIMILAR_SQL = "SELECT name, artist, language, distance, track_id FROM similar_songs(%s, %s, %s)"
-
-# Every day the daily job has saved, newest first.
-CHART_DATES_SQL = "SELECT DISTINCT chart_date FROM chart_entries ORDER BY chart_date DESC"
-
-# The newest saved chart before a given day. Usually yesterday, but it can
-# be further back if the daily job missed a day.
-PREV_DATE_SQL = "SELECT max(chart_date) FROM chart_entries WHERE chart_date < %s"
 
 # One day's chart, plus where each song was on the previous saved chart.
 # The "prev" part finds last chart's rank for each song (matched on
@@ -376,11 +370,6 @@ def suggest_songs(text: str) -> list[dict]:
 # song_search/index.html. declare_component lets Streamlit show it and
 # get back what you typed and which song you clicked.
 song_search_box = components.declare_component("song_search", path=str(ROOT / "song_search"))
-
-# The chart date picker, a month calendar of its own (chart_calendar/index.html).
-# It gets the days that have a saved chart and sends back the one you click.
-chart_calendar = components.declare_component("chart_calendar", path=str(ROOT / "chart_calendar"))
-
 
 def spotify_link(track_id: str | None, name: str, artist: str) -> str:
     # A catalog song links straight to its Spotify page. A chart song that
@@ -849,54 +838,9 @@ elif page == "Search" or page is None:
 # Page 2: the daily Last.fm chart
 # ---------------------------------------------------------------------
 elif page == "US top tracks":
-    dates = [row[0] for row in run_query(CHART_DATES_SQL)]
-    if not dates:
-        st.info("No chart saved yet. Run pipelines/fetch_chart.py first.")
-    else:
-        # The calendar sends back a day as text like "2026-10-22". Until you
-        # click one (or if it's not a saved day), the newest chart is shown.
-        saved = [d.isoformat() for d in dates]
-        with st.sidebar:
-            clicked = chart_calendar(dates=saved, selected=st.session_state.get("chart_day"),
-                                     key="chart_day", default=None)
-        day = date.fromisoformat(clicked) if clicked in saved else dates[0]
-        prev_day = run_query(PREV_DATE_SQL, (day,))[0][0]
-        chart = run_query(CHART_SQL, {"day": day, "prev_day": prev_day})
-        matched = [row for row in chart if row[4] is not None]
-        compared = f"  -  arrows compare with {prev_day:%B %d}" if prev_day else ""
-        banner("CHART", "US Top Tracks",
-               f"{day:%B %d, %Y}  -  {len(chart)} songs, {len(matched)} in the catalog{compared}")
-
-        # Only songs that are in the catalog have audio features to compare.
-        if matched:
-            same_language = st.toggle("Same language only")
-            labels = {f"#{r[0]}  {r[1]} by {r[2]}": r for r in matched}
-            picked = st.selectbox(
-                "Find songs that sound like a chart hit (green dot = in the catalog)",
-                list(labels),
-                index=None,
-                placeholder="Pick a chart song",
-            )
-            if picked:
-                r = labels[picked]
-                show_similar(r[4], r[1], r[2], r[5], 10, same_language)
-
-        # With no earlier chart to compare to, there are no arrows to show.
-        headers = ["#", "", "Title", "Language", "Listeners"] if prev_day else \
-                  ["#", "Title", "Language", "Listeners"]
-        tracklist(
-            headers,
-            [[str(r[0]),
-              r[1],
-              artist_link(r[2], r[7]),
-              spotify_link(r[4], r[1], r[2]),
-              f'<td class="lang">{html.escape(r[5] or "")}</td>'
-              f'<td class="right">{"<span class=dot>&#9679;</span> " if r[4] else ""}'
-              f'{(r[3] or 0):,}</td>',
-              song_page_link(r[4], r[1], r[2])]
-             for r in chart],
-            moves=[movement(r[0], r[6]) for r in chart] if prev_day else None,
-        )
+    # Green fade header, date dropdown, the chart list and a panel for
+    # the song you click (tracks_page.py).
+    tracks_page.show(run_query, album_cover, spotify_link, song_page_link, CHART_SQL)
 
 # ---------------------------------------------------------------------
 # Page 3: one artist's songs, chart history and sound profile
