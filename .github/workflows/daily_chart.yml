@@ -8,10 +8,10 @@ name: Daily chart
 on:
   schedule:
     # GitHub often starts scheduled jobs hours late, so it runs early in the
-    # morning with a second try at midday. Both save under the same Pacific
+    # morning with a second try at midday. Both save under the same Eastern
     # date, so the second one just refreshes it.
-    - cron: "23 13 * * *"   # 13:23 UTC = 5:23am Pacific (6:23am in summer)
-    - cron: "23 19 * * *"   # 19:23 UTC = 11:23am Pacific (12:23pm in summer)
+    - cron: "23 11 * * *"   # 11:23 UTC = 6:23am Eastern (7:23am in summer)
+    - cron: "23 17 * * *"   # 17:23 UTC = 12:23pm Eastern (1:23pm in summer)
   workflow_dispatch:        # adds a "Run workflow" button on the Actions tab
 
 jobs:
@@ -22,10 +22,10 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       PYTHONIOENCODING: utf-8
-      # GitHub's clock is on UTC, which flips to tomorrow at 4pm Pacific.
-      # These make "today" mean the Pacific date, in Python and in Postgres.
-      TZ: America/Los_Angeles
-      PGTZ: America/Los_Angeles
+      # GitHub's clock is on UTC, which flips to tomorrow at 7pm Eastern.
+      # These make "today" mean the Eastern date, in Python and in Postgres.
+      TZ: America/New_York
+      PGTZ: America/New_York
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
