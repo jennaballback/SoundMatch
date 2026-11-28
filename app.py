@@ -39,6 +39,8 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 import sidebar_extras
+import search_page
+import results_page
 from artists_page import show_overview as artists_overview
 from genres_page import show_overview as genres_overview
 from dotenv import load_dotenv
@@ -791,15 +793,25 @@ elif st.query_params.get("chart_song"):
 # Page 1: type a song, get similar songs
 # ---------------------------------------------------------------------
 elif page == "Search" or page is None:
-    banner("SEARCH", "Find similar songs",
-           "Pick a song you love and discover tracks with the same vibe.")
+    # Before you pick a song: a big centered headline over the search box.
+    # Once you pick one, the headline goes away (until you empty the box)
+    # and your song shows beside its matches (results_page.py). The
+    # headline sits in an st.empty() spot so the search box never moves to
+    # a new place on the page, which would make it lose your typing.
+    last = st.session_state.get("song_search") or {}
+    typed = last.get("query") or ""
+    if last.get("pick"):
+        st.session_state["search_compact"] = True
+    elif not typed:
+        st.session_state["search_compact"] = False
+    (songs, from_chart, artists), _ = catalog_size()
+    head = st.empty()
+    if not st.session_state.get("search_compact"):
+        with head:
+            search_page.headline(songs)
 
-    left, right = st.columns([3, 1])
-    with left:
-        # What the box sent last time (None before you type anything).
-        # Streamlit keeps it in session_state under the box's key.
-        last = st.session_state.get("song_search") or {}
-        typed = last.get("query") or ""
+    _, middle, _ = st.columns([1, 4, 1])
+    with middle:
         # Give the box the songs that match what you typed. It shows them
         # as a list under itself, with album covers.
         picked = song_search_box(
@@ -809,17 +821,26 @@ elif page == "Search" or page is None:
             key="song_search",
             default=None,
         )
-    how_many = right.slider("How many", min_value=5, max_value=50, value=10)
-    same_language = st.toggle("Same language only")
+        # The two options sit side by side under the box.
+        _, lang_box, count_box, _ = st.columns([1, 2, 2, 1], vertical_alignment="center")
+        same_language = lang_box.toggle("Same language only")
+        how_many = count_box.selectbox("How many", [5, 10, 20, 30, 50], index=1,
+                                       label_visibility="collapsed",
+                                       format_func=lambda n: f"Show {n} matches")
 
     song = (picked or {}).get("pick")
     if song:
-        show_similar(song["track_id"], song["name"], song["artist"], song["language"],
-                     how_many, same_language)
+        sidebar_extras.remember("song", song["name"], f"Song - {song['artist']}",
+                                "?song=" + quote(song["track_id"]),
+                                track_id=song["track_id"], artist=song["artist"] or "")
+        rows = run_query(SIMILAR_SQL, (song["track_id"], how_many, same_language))
+        results_page.show(run_query, album_cover, spotify_link, song["track_id"],
+                          song["name"], song["artist"], song["language"], rows)
     elif typed:
         st.caption("Pick a song from the list to see songs that sound like it.")
     else:
-        catalog_tracker()
+        search_page.chart_chips(run_query)
+        search_page.stat_line(songs, artists, from_chart)
 
 # ---------------------------------------------------------------------
 # Page 2: the daily Last.fm chart
