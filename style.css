@@ -175,3 +175,63 @@ a.artist-circle:hover { background-color: #1c1c1c; }
 @media (max-width: 800px) {
     .artist-row { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* Sidebar v2: the menu sits in a dark panel and the open page gets a green
+   line on its left and a green icon. Below it: Recently viewed, Chart pulse
+   and a small footer (sidebar_extras.py). */
+[data-testid="stSidebar"] [data-testid="stRadio"] { background-color: #121212; border-radius: 10px; padding: 0.5rem; }
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+    background-color: #1f1f1f; box-shadow: inset 3px 0 0 #1ed760;
+}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) span[role="img"] { color: #1ed760; }
+/* The memory box is invisible, so hide the empty space it would take */
+[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(iframe[title="sidebar_extras.recent_store"]) { display: none; }
+.st-key-recent_panel, .sidebar-panel {
+    background-color: #121212; border-radius: 10px; padding: 0.8rem 0.7rem; margin-top: 0.4rem;
+}
+.st-key-recent_panel { gap: 0.3rem; }
+.panel-title { color: #b3b3b3; font-weight: 700; font-size: 0.95rem; }
+.st-key-recent_panel button p { color: #6a6a6a; font-size: 0.8rem; }
+.recent-row {
+    display: flex; align-items: center; gap: 0.65rem; padding: 0.35rem 0.3rem; border-radius: 6px;
+    color: #ffffff !important; text-decoration: none !important;
+}
+.recent-row:hover { background-color: #1f1f1f; }
+.recent-pic { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; flex-shrink: 0; background-color: #2a2a2a; }
+.recent-pic.round { border-radius: 50%; }
+.recent-pic.letter { display: flex; align-items: center; justify-content: center; color: #1ed760; font-weight: 800; }
+.recent-text { min-width: 0; }
+.recent-text .name { font-weight: 700; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-text .sub { color: #b3b3b3; font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-empty { color: #6a6a6a; font-size: 0.82rem; }
+.panel-label { color: #6a6a6a; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.09em; margin-bottom: 0.4rem; }
+.pulse-row {
+    display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.84rem;
+    padding: 0.35rem 0; border-bottom: 1px solid #1f1f1f;
+}
+.pulse-row:last-child { border-bottom: none; }
+.pulse-row span { color: #b3b3b3; white-space: nowrap; }
+.pulse-row b { text-align: right; }
+.pulse-row a { color: #ffffff !important; text-decoration: none !important; }
+.pulse-row a:hover { text-decoration: underline !important; }
+.pulse-row .up { color: #1ed760; font-size: 0.72rem; }
+.sidebar-foot { color: #6a6a6a; font-size: 0.78rem; line-height: 1.7; padding: 1rem 0.4rem 0 0.4rem; }
+.sidebar-foot a { color: #8a8a8a !important; text-decoration: none !important; }
+.sidebar-foot a:hover { color: #ffffff !important; }
+.live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background-color: #1ed760; margin-right: 0.4rem; }
+
+/* Sidebar fixes: no scrollbar, the footer sits at the very bottom, and the
+   panels line up evenly (Streamlit pulls each text block up by 1rem). */
+[data-testid="stSidebarContent"] { scrollbar-width: none; display: flex; flex-direction: column; }
+[data-testid="stSidebarContent"]::-webkit-scrollbar { display: none; }
+[data-testid="stSidebarUserContent"] { flex: 1; display: flex; flex-direction: column; padding-bottom: 1.2rem; }
+[data-testid="stSidebarUserContent"] > div { flex: 1; display: flex; flex-direction: column; }
+[data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] { flex: 1; }
+[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.sidebar-foot) { margin-top: auto; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"]:has(.panel-title, .recent-list, .recent-empty, .sidebar-panel, .sidebar-foot) { margin-bottom: 0; }
+.sidebar-foot { padding-top: 0.6rem; }
+/* When Recently viewed is empty, hide Clear and give the note some room */
+.st-key-recent_panel:has(.recent-empty) .st-key-recent_clear { visibility: hidden; }
+.recent-empty { padding: 0.2rem 0 0.1rem 0; line-height: 1.5; }
+/* Less empty space above the SoundMatch title */
+[data-testid="stSidebarHeader"] { height: 2.6rem; margin-bottom: 0; padding-top: 0.6rem; }

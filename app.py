@@ -38,6 +38,7 @@ import psycopg
 import requests
 import streamlit as st
 import streamlit.components.v1 as components
+import sidebar_extras
 from artists_page import show_overview as artists_overview
 from genres_page import show_overview as genres_overview
 from dotenv import load_dotenv
@@ -688,6 +689,8 @@ def song_page(track_id: str) -> None:
     (track_id, name, artist, language, popularity, album,
      *features, genres) = found[0]
     estimated = track_id.startswith("deezer:")
+    sidebar_extras.remember("song", name, f"Song - {artist}", "?song=" + quote(track_id),
+                            track_id=track_id, artist=artist or "")
     # The line under the title: the artist and each genre are links to
     # their pages, the rest is plain text.
     facts = [sub_link(artist, "?page=Artists&artist=" + quote(artist)) if artist else "",
@@ -744,6 +747,8 @@ def chart_song_page(name: str, artist: str) -> None:
 st.set_page_config(page_title="SoundMatch", page_icon=":headphones:", layout="wide")
 st.html(ROOT / "style.css")
 
+# What's open on this run, for Recently viewed (pages fill it in).
+st.session_state["viewed_now"] = None
 with st.sidebar:
     st.markdown('<div class="brand">Sound<span>Match</span></div>'
                 '<div class="tagline">Find songs that sound alike</div>',
@@ -907,6 +912,8 @@ elif page == "Artists":
             best = min(r[5] for r in charted)
             sub += f"  -  {len(charted)} on the US chart, best rank #{best}, {days} chart days in total"
         banner("ARTIST", artist, sub)
+        sidebar_extras.remember("artist", artist, "Artist",
+                                "?page=Artists&artist=" + quote(artist))
 
         if profile[0] is not None:
             sound_profile(profile, catalog_profile())
@@ -959,6 +966,8 @@ else:
             st.query_params["page"] = "Genres"
             st.query_params["genre"] = genre
         songs_in_genre = dict(genres)[genre]
+        sidebar_extras.remember("genre", genre, f"Genre - {songs_in_genre:,} songs",
+                                "?page=Genres&genre=" + quote(genre))
         charted = run_query(GENRE_CHART_SQL, {"genre": genre})[0][0]
         banner("GENRE", genre,
                f"{songs_in_genre:,} songs in the catalog  -  {charted} on the US chart")
@@ -986,3 +995,9 @@ else:
               song_page_link(r[0])]
              for i, r in enumerate(top, start=1)],
         )
+
+# The rest of the sidebar, under the menu: Recently viewed, Chart pulse
+# and the footer (sidebar_extras.py). It's drawn last so the page above
+# has already said what's open.
+with st.sidebar:
+    sidebar_extras.show(run_query, album_cover)
