@@ -29,6 +29,8 @@ import altair as alt
 import html
 from datetime import date
 import os
+import re
+import unicodedata
 from urllib.parse import quote
 from pathlib import Path
 
@@ -402,6 +404,23 @@ def banner(kicker: str, title: str, sub: str, cover: str | None = None,
     )
 
 
+def plain(text: str) -> str:
+    """Lowercase, no accents, no "(feat. X)" or " - Remastered" parts."""
+    text = unicodedata.normalize("NFKD", text or "")
+    text = "".join(ch for ch in text if not unicodedata.combining(ch)).casefold()
+    text = re.sub(r"\(.*?\)|\[.*?\]| - .*$", " ", text)
+    return " ".join(re.sub(r"[\W_]+", " ", text).split())
+
+
+def same_song(result: dict, name: str, artist: str) -> bool:
+    """True if a Deezer result has the same artist and title as the chart song.
+    One may be longer than the other ("Tyler, The Creator" vs "Tyler"), so
+    either containing the other counts as a match."""
+    pairs = ((plain(artist), plain(result.get("artist", {}).get("name", ""))),
+             (plain(name), plain(result.get("title", ""))))
+    return all(want and got and (want in got or got in want) for want, got in pairs)
+
+
 @st.cache_data(ttl=24 * 3600)
 def album_cover(track_id: str | None, name: str, artist: str) -> str | None:
     # The album cover comes from Deezer's free API (no key), like the
@@ -415,9 +434,11 @@ def album_cover(track_id: str | None, name: str, artist: str) -> str | None:
             return found.get("album", {}).get("cover_big")
         for query in (f'artist:"{artist}" track:"{name}"', f"{name} {artist}"):
             results = requests.get("https://api.deezer.com/search",
-                                   params={"q": query, "limit": 1}, timeout=5).json().get("data")
-            if results:
-                return results[0]["album"]["cover_big"]
+                                   params={"q": query, "limit": 10}, timeout=5).json().get("data") or []
+            # Only a cover from the same song, never a different one.
+            for result in results:
+                if same_song(result, name, artist):
+                    return result["album"]["cover_big"]
     except (requests.RequestException, ValueError, KeyError):
         pass
     return None

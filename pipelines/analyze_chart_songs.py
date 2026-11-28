@@ -1,4 +1,4 @@
-﻿"""Add chart songs that aren't in the catalog, with estimated mood scores.
+"""Add chart songs that aren't in the catalog, with estimated mood scores.
 
 Usage:
     python pipelines/analyze_chart_songs.py
@@ -30,9 +30,11 @@ of the whole chain: a 30-second clip measured by librosa, not Spotify's data.
 
 import argparse
 import os
+import re
 import sys
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 
 import joblib
@@ -93,14 +95,33 @@ MAJOR_PROFILE = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 
 MINOR_PROFILE = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17])
 
 
+def plain(text: str) -> str:
+    """Lowercase, no accents, no "(feat. X)" or " - Remastered" parts."""
+    text = unicodedata.normalize("NFKD", text or "")
+    text = "".join(ch for ch in text if not unicodedata.combining(ch)).casefold()
+    text = re.sub(r"\(.*?\)|\[.*?\]| - .*$", " ", text)
+    return " ".join(re.sub(r"[\W_]+", " ", text).split())
+
+
+def same_song(result: dict, name: str, artist: str) -> bool:
+    """True if a Deezer result has the same artist and title as the chart song.
+    One may be longer than the other ("Tyler, The Creator" vs "Tyler"), so
+    either containing the other counts as a match."""
+    pairs = ((plain(artist), plain(result.get("artist", {}).get("name", ""))),
+             (plain(name), plain(result.get("title", ""))))
+    return all(want and got and (want in got or got in want) for want, got in pairs)
+
+
 def find_on_deezer(name: str, artist: str) -> dict | None:
-    """Return Deezer's best match for a song, or None."""
+    """Return Deezer's best match for a song, or None.
+    Deezer's search always returns something, so each result is checked
+    for the right artist and title; a wrong song is worse than none."""
     for query in (f'artist:"{artist}" track:"{name}"', f"{name} {artist}"):
-        response = requests.get(DEEZER_SEARCH_URL, params={"q": query, "limit": 1}, timeout=30)
+        response = requests.get(DEEZER_SEARCH_URL, params={"q": query, "limit": 10}, timeout=30)
         response.raise_for_status()
-        results = response.json().get("data", [])
-        if results and results[0].get("preview"):
-            return results[0]
+        for result in response.json().get("data", []):
+            if result.get("preview") and same_song(result, name, artist):
+                return result
     return None
 
 
