@@ -339,3 +339,12 @@ a.artist-circle:hover { background-color: #1c1c1c; }
 .match-pct { color: #1ed760; font-weight: 800; font-size: 1.05rem; text-align: right; width: 4rem; line-height: 1.1; }
 .match-pct span { display: block; color: #8a8a8a; font-size: 0.7rem; font-weight: 400; }
 @media (max-width: 900px) { .results { flex-direction: column; } .your-song { width: 100%; } }
+
+/* The small SoundMatch title above the search box after you pick a song */
+.mini-brand { text-align: center; font-size: 2.2rem; font-weight: 800; letter-spacing: -0.03em; color: #ffffff; margin: 0.4rem 0 0.2rem 0; }
+.mini-brand span { color: #1ed760; }
+
+/* After you pick a song: less empty space at the top, so the title, the
+   search box and the results all move up. */
+[data-testid="stMainBlockContainer"]:has(.mini-brand) { padding-top: 2.4rem; }
+.mini-brand { margin: 0 0 0.5rem 0; line-height: 1.1; }

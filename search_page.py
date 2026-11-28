@@ -63,3 +63,9 @@ def stat_line(songs: int, artists: int, from_chart: int) -> None:
         f'<div class="stat-line"><b>{songs:,}</b> songs &middot; <b>{artists:,}</b> artists'
         f' &middot; <span class="up">+{from_chart:,}</span> added from the US chart</div>',
         unsafe_allow_html=True)
+
+
+def small_brand() -> None:
+    # After you pick a song the big headline goes away; this small
+    # SoundMatch title takes its place above the search box.
+    st.markdown('<div class="mini-brand">Sound<span>Match</span></div>', unsafe_allow_html=True)

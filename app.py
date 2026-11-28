@@ -809,6 +809,9 @@ elif page == "Search" or page is None:
     if not st.session_state.get("search_compact"):
         with head:
             search_page.headline(songs)
+    else:
+        with head:
+            search_page.small_brand()
 
     _, middle, _ = st.columns([1, 4, 1])
     with middle:
