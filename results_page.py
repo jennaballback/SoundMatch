@@ -107,8 +107,8 @@ def show(run_query, album_cover, spotify_link, track_id: str, name: str,
             play_clip(track_id=track_id, name=name, artist=artist or "",
                       fallback_url=listen_link(track_id, name, artist or "", spotify_link),
                       key="play_" + track_id, default=None)
-        link_spot.markdown(f'<div><a class="outline-button" href="?song={quote(track_id)}" '
-                           f'target="_self">Song page</a></div>', unsafe_allow_html=True)
+        link_spot.markdown(f'<div class="your-links"><a class="outline-button" href="?song={quote(track_id)}" '
+                           f'target="_self">Song page</a><a class="outline-button" href="{artist_url}" target="_self">Artist page</a></div>', unsafe_allow_html=True)
         if bars or estimated:
             st.markdown(bars + estimated, unsafe_allow_html=True)
 

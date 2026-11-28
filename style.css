@@ -356,3 +356,10 @@ a.artist-circle:hover { background-color: #1c1c1c; }
 .st-key-your_song .your-sub { margin-bottom: 0; }
 .st-key-your_song .your-label { margin-top: 0.6rem; }
 .matches-title { margin-top: 0.2rem; }
+
+/* "Song page" and "Artist page" side by side next to the play button */
+.your-links { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.your-links .outline-button { padding: 0.4rem 0.75rem; font-size: 0.8rem; white-space: nowrap; }
+/* The play button's column is exactly as wide as the button */
+.st-key-your_song [data-testid="stColumn"]:first-child { flex: 0 0 46px !important; min-width: 46px; width: 46px !important; }
+.st-key-your_song [data-testid="stColumn"]:last-child { flex: 1 1 auto !important; width: auto !important; min-width: 0; }
