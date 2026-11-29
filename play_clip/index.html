@@ -7,6 +7,11 @@
     display: flex; align-items: center; justify-content: center;
   }
   button:hover { transform: scale(1.05); }
+  /* With a label (the song page): a wide pill, "Play preview". */
+  button.pill {
+    width: auto; border-radius: 999px; padding: 0 22px; gap: 8px;
+    font: 700 15px "Source Sans 3", "Source Sans Pro", "Segoe UI", sans-serif;
+  }
 </style>
 <button id="play" title="Play a 30 second clip">&#9654;</button>
 <audio id="clip" preload="none"></audio>
@@ -32,6 +37,10 @@
   window.addEventListener("message", function (event) {
     if (!event.data || event.data.type !== "streamlit:render") return;
     song = event.data.args || {};
+    if (song.label && !button.classList.contains("pill")) {
+      button.classList.add("pill");
+      showPlaying(false);
+    }
   });
 
   // ---- Asking Deezer (same JSONP trick as song_search/index.html) ------
@@ -88,7 +97,13 @@
   let wantPlay = false;   // clicked before Deezer answered
 
   function showPlaying(playing) {
-    button.innerHTML = playing ? "&#10074;&#10074;" : "&#9654;";
+    // label is set on the song page ("Play preview"), not on Search.
+    const label = song && song.label;
+    if (label) {
+      button.innerHTML = playing ? "&#10074;&#10074; Pause" : "&#9654; " + label;
+    } else {
+      button.innerHTML = playing ? "&#10074;&#10074;" : "&#9654;";
+    }
     button.title = playing ? "Pause" : "Play a 30 second clip";
   }
   clip.addEventListener("play", function () { showPlaying(true); });

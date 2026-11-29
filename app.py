@@ -44,6 +44,7 @@ import results_page
 import tracks_page
 import artist_detail
 import genre_detail
+import song_detail
 from artists_page import show_overview as artists_overview
 from genres_page import show_overview as genres_overview
 from dotenv import load_dotenv
@@ -688,33 +689,14 @@ def song_page(track_id: str) -> None:
     if not found:
         st.warning("That song isn't in the catalog.")
         return
-    (track_id, name, artist, language, popularity, album,
-     *features, genres) = found[0]
-    estimated = track_id.startswith("deezer:")
+    song = found[0]
+    track_id, name, artist = song[0], song[1], song[2]
     sidebar_extras.remember("song", name, f"Song - {artist}", "?song=" + quote(track_id),
                             track_id=track_id, artist=artist or "")
-    # The line under the title: the artist and each genre are links to
-    # their pages, the rest is plain text.
-    facts = [sub_link(artist, "?page=Artists&artist=" + quote(artist)) if artist else "",
-             html.escape(language or ""),
-             ", ".join(sub_link(g, "?page=Genres&genre=" + quote(g))
-                       for g in (genres or "").split(", ") if g),
-             f"from {html.escape(album)}" if album else "",
-             f"popularity {popularity}" if popularity is not None else "",
-             "mood scores estimated" if estimated else ""]
-    banner("SONG", name, "  -  ".join(f for f in facts if f),
-           cover=album_cover(track_id, name, artist or ""), sub_is_html=True)
-    player(track_id)
-
-    if features[0] is not None:
-        sound_profile(features, catalog_profile())
-
     days = run_query(SONG_CHART_SQL, {"name": name, "track_id": track_id})
-    if days:
-        chart_history(days)
-
-    st.markdown('<div class="section-title">Sounds like</div>', unsafe_allow_html=True)
-    similar_list(run_query(SIMILAR_SQL, (track_id, 10, False)))
+    matches = run_query(SIMILAR_SQL, (track_id, 10, False))
+    song_detail.show(run_query, album_cover, spotify_link, song, days, matches,
+                     catalog_profile())
 
 
 # A chart song that isn't in the catalog: its rank on every chart day,
