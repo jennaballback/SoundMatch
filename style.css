@@ -471,3 +471,10 @@ a.artist-circle:hover { background-color: #1c1c1c; }
 .st-key-chart_panel .your-bar { margin: 0.45rem 0; }
 .st-key-chart_panel .panel-match { padding: 0.25rem 0.4rem; }
 .st-key-chart_panel .panel-match-cover { width: 40px; height: 40px; }
+
+/* A chart song that isn't measured yet: bigger cover, empty dashed bars
+   and a short note in a box. */
+.panel-hero.tall { height: clamp(160px, 34vh, 400px); }
+.panel-empty .your-bar .track { background: repeating-linear-gradient(90deg, #2a2a2a 0 6px, #222222 6px 12px); }
+.panel-wait { border: 1px solid #2a2a2a; border-radius: 10px; padding: 1rem 1.1rem; color: #9a9a9a; font-size: 0.9rem; line-height: 1.45; }
+.panel-wait b { color: #e0e0e0; font-weight: 600; }

@@ -90,7 +90,7 @@ def panel(run_query, album_cover, spotify_link, song_page_link, row, stats) -> N
         picture_html = (f'<{tag} src="{html.escape(cover)}" alt="">' if cover
                         else '<div class="no-cover"></div>')
         st.markdown(
-            f'<div class="panel-hero">{picture_html}<div class="fade"></div>'
+            f'<div class="panel-hero{"" if track_id else " tall"}">{picture_html}<div class="fade"></div>'
             f'<div class="over"><div class="your-name">{html.escape(name)}</div>'
             f'<div><a href="{artist_url}" target="_self">{html.escape(artist or "")}</a></div>'
             f'<div>#{rank} today &middot; {days} day{"s" if days != 1 else ""} on the chart</div>'
@@ -111,8 +111,15 @@ def panel(run_query, album_cover, spotify_link, song_page_link, row, stats) -> N
             unsafe_allow_html=True)
 
         if not track_id:
-            st.markdown('<div class="your-note">This song isn\'t in the catalog yet, '
-                        'so there\'s no sound to compare.</div>', unsafe_allow_html=True)
+            # Not measured yet: a bigger cover, the sound bars as empty
+            # tracks, and a note on when they fill in.
+            empty = "".join(f'<div class="your-bar"><span>{label}</span><div class="track"></div></div>'
+                            for label in ["Energy", "Dance", "Happy", "Acoustic"])
+            st.markdown('<div class="panel-bars panel-empty"><div class="your-label panel-label">SOUND</div>'
+                        + empty + '</div>', unsafe_allow_html=True)
+            st.markdown('<div class="panel-wait"><b>Not analyzed yet.</b> New chart songs get their '
+                        'sound measured in the daily update, usually by the next morning.</div>',
+                        unsafe_allow_html=True)
             return
 
         sound = run_query(SOUND_SQL, (track_id,))
