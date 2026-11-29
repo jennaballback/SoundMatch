@@ -495,3 +495,59 @@ a.artist-circle:hover { background-color: #1c1c1c; }
 .st-key-chart_panel .your-bar { margin: 0.18rem 0 !important; }
 .st-key-chart_panel .panel-match { padding: 0.1rem 0.4rem !important; }
 .st-key-chart_panel .panel-match-cover { width: 36px !important; height: 36px !important; }
+
+/* One genre's page (genre_detail.py): stat tiles in the green header,
+   top songs on the left, sound and closest genres on the right. */
+[data-testid="stMain"]:has(.chart-hero) .chart-hero .gd-stats { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-top: 1.2rem; }
+.gd-stat { background: rgba(0, 0, 0, 0.25); border-radius: 10px; padding: 0.75rem 1.1rem; min-width: 140px; }
+.gd-stat .v { font-size: 1.6rem; font-weight: 800; color: #ffffff; line-height: 1.2; }
+.gd-stat .l { font-size: 0.72rem; color: #b3b3b3; letter-spacing: 0.05em; }
+a.gd-song { display: flex; align-items: center; gap: 0.9rem; padding: 0.45rem 0.6rem; border-radius: 8px; text-decoration: none !important; }
+a.gd-song:nth-of-type(odd) { background: #161616; }
+a.gd-song:hover { background: #222222; }
+.gd-song .n { width: 1.6rem; text-align: right; color: #9a9a9a; }
+.gd-cover { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex: none; background: #2a2a2a; }
+.gd-text { flex: 1; min-width: 0; }
+.gd-text .name { color: #ffffff; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gd-text .sub { color: #9a9a9a; font-size: 0.88rem; }
+.gd-song .pop { color: #1ed760; font-size: 0.8rem; font-weight: 700; }
+.gd-card { background: #181818; border-radius: 12px; padding: 1.2rem 1.3rem; margin-top: 2.6rem; }
+.gd-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; color: #9a9a9a; margin-bottom: 0.6rem; }
+.gd-gap { margin-top: 1.4rem; }
+.gd-bar { display: flex; align-items: center; gap: 0.7rem; margin: 0.5rem 0; color: #b3b3b3; font-size: 0.92rem; }
+.gd-bar span { width: 7.2rem; flex: none; }
+.gd-bar .track, .gd-mini .track { flex: 1; height: 6px; background: #2a2a2a; border-radius: 3px; position: relative; }
+.gd-bar .fill, .gd-mini .fill { height: 100%; background: #1ed760; border-radius: 3px; }
+.gd-bar .tick { position: absolute; top: -4px; width: 2px; height: 14px; background: #ffffff; }
+.gd-bar b { width: 1.8rem; text-align: right; color: #ffffff; }
+.gd-bar i { width: 4.4rem; text-align: right; font-style: normal; font-size: 0.8rem; color: #8a8a8a; }
+.gd-bar i.up { color: #1ed760; }
+.gd-note { color: #6a6a6a; font-size: 0.75rem; margin-top: 0.6rem; }
+a.gd-genre { display: block; background: #181818; border-radius: 12px; padding: 0.8rem 1rem; margin-bottom: 0.6rem; text-decoration: none !important; }
+a.gd-genre:hover { background: #222222; }
+.gd-genre .top { display: flex; justify-content: space-between; color: #ffffff; font-weight: 700; }
+.gd-genre .top i { font-style: normal; color: #1ed760; }
+.gd-mini { display: flex; gap: 0.8rem; margin-top: 0.5rem; }
+.gd-mini > div { flex: 1; font-size: 0.7rem; color: #8a8a8a; }
+.gd-mini .track { height: 4px; margin-top: 0.25rem; display: block; }
+
+/* Genre page sound card: tighter rows and less space around the numbers,
+   so the bars get longer. */
+.gd-bar { gap: 0.45rem; margin: 0.3rem 0; font-size: 0.88rem; }
+.gd-bar span { width: 6.6rem; }
+.gd-bar b { width: 1.5rem; }
+.gd-bar i { width: 3.6rem; font-size: 0.75rem; }
+
+/* Genre and artist search: no box, just the text on a thin line. */
+.st-key-genre_pick, .st-key-artist_pick { max-width: 480px; }
+.st-key-genre_pick [data-testid="stSelectbox"] > div > div,
+.st-key-artist_pick [data-testid="stSelectbox"] > div > div {
+    background: transparent !important; border: none !important; border-radius: 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.35) !important;
+}
+.st-key-genre_pick [data-testid="stSelectbox"] input,
+.st-key-artist_pick [data-testid="stSelectbox"] input { font-size: 1.1rem; }
+
+/* Genre page sound card: the bars run right up to their numbers. */
+.gd-bar { gap: 0.35rem; }
+.gd-bar b { width: 1.5rem; text-align: left; margin-left: 0.15rem; }

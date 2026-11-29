@@ -1,4 +1,4 @@
-﻿"""SoundMatch: the music project web app.
+"""SoundMatch: the music project web app.
 
 Run it with:
     streamlit run app.py
@@ -42,6 +42,7 @@ import sidebar_extras
 import search_page
 import results_page
 import tracks_page
+import genre_detail
 from artists_page import show_overview as artists_overview
 from genres_page import show_overview as genres_overview
 from dotenv import load_dotenv
@@ -945,33 +946,8 @@ else:
         songs_in_genre = dict(genres)[genre]
         sidebar_extras.remember("genre", genre, f"Genre - {songs_in_genre:,} songs",
                                 "?page=Genres&genre=" + quote(genre))
-        charted = run_query(GENRE_CHART_SQL, {"genre": genre})[0][0]
-        banner("GENRE", genre,
-               f"{songs_in_genre:,} songs in the catalog  -  {charted} on the US chart")
-
-        profile = run_query(GENRE_PROFILE_SQL, {"genre": genre})[0]
-        if profile[0] is not None:
-            sound_profile(profile, catalog_profile())
-
-        # Match % works like the songs' one: distance 0.05 shows as 95%.
-        close = run_query(SIMILAR_GENRES_SQL, {"genre": genre})
-        if close:
-            st.markdown('<div class="section-title">Sounds closest to</div>'
-                        '<div class="chips">'
-                        + "".join(genre_link(name, f"{max(0, round(100 * (1 - float(d))))}%")
-                                  for name, d in close)
-                        + "</div>", unsafe_allow_html=True)
-
-        st.markdown('<div class="section-title">Top songs</div>', unsafe_allow_html=True)
-        top = run_query(GENRE_SONGS_SQL, {"genre": genre})
-        tracklist(
-            ["#", "Title", "Language", "Popularity"],
-            [[str(i), r[1], artist_link(r[2]), spotify_link(r[0], r[1], r[2]),
-              f'<td class="lang">{html.escape(r[3] or "")}</td>'
-              f'<td class="right">{r[4] if r[4] is not None else ""}</td>',
-              song_page_link(r[0])]
-             for i, r in enumerate(top, start=1)],
-        )
+        # The page itself lives in genre_detail.py.
+        genre_detail.show(run_query, album_cover, genre, songs_in_genre, catalog_profile())
 
 # The rest of the sidebar, under the menu: Recently viewed, Chart pulse
 # and the footer (sidebar_extras.py). It's drawn last so the page above
