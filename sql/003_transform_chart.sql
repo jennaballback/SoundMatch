@@ -1,4 +1,4 @@
--- =====================================================================
+﻿-- =====================================================================
 -- 003_transform_chart.sql : staging.lastfm_chart_raw -> chart_entries
 --                                                     (YOU WRITE THIS)
 --
@@ -62,7 +62,12 @@ SELECT r.chart_date,
 FROM staging.lastfm_chart_raw r
 CROSS JOIN LATERAL jsonb_array_elements(r.payload -> 'tracks' -> 'track') AS t(track)
 ON CONFLICT (chart_date, rank) DO UPDATE
-SET lastfm_track_name  = EXCLUDED.lastfm_track_name,
+-- A different song can land on a rank when the chart is fetched twice in a day,
+-- so the old song's catalog link is dropped (004 links the new one).
+SET track_id = CASE WHEN lower(chart_entries.lastfm_track_name) = lower(EXCLUDED.lastfm_track_name)
+                     AND lower(chart_entries.lastfm_artist_name) = lower(EXCLUDED.lastfm_artist_name)
+                    THEN chart_entries.track_id END,
+    lastfm_track_name  = EXCLUDED.lastfm_track_name,
     lastfm_artist_name = EXCLUDED.lastfm_artist_name,
     listeners          = EXCLUDED.listeners;
 
