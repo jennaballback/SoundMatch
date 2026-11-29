@@ -478,3 +478,20 @@ a.artist-circle:hover { background-color: #1c1c1c; }
 .panel-empty .your-bar .track { background: repeating-linear-gradient(90deg, #2a2a2a 0 6px, #222222 6px 12px); }
 .panel-wait { border: 1px solid #2a2a2a; border-radius: 10px; padding: 1rem 1.1rem; color: #9a9a9a; font-size: 0.9rem; line-height: 1.45; }
 .panel-wait b { color: #e0e0e0; font-weight: 600; }
+
+/* The cover grows to fill the panel's spare height, and the rest sits
+   close together under it. Taller screens get a bigger cover. */
+.st-key-chart_panel.st-key-chart_panel { justify-content: flex-start !important; gap: 0.9rem !important; }
+.st-key-chart_panel [data-testid="stElementContainer"]:has(.panel-hero) { flex: 1 1 auto; min-height: 150px; position: relative; }
+.st-key-chart_panel .panel-hero { position: absolute !important; top: 0; bottom: 0; left: -1.5rem; right: -1.5rem; height: auto !important; margin: 0 !important; }
+.st-key-chart_panel .your-bar { margin: 0.3rem 0 !important; }
+.st-key-chart_panel .panel-label { margin: 0 0 0.2rem 0 !important; }
+.st-key-chart_panel .panel-match { padding: 0.15rem 0.4rem !important; }
+
+/* More room for the cover: the parts under it sit closer together, so the
+   cover grows and the title, artist and buttons move down with it. */
+.st-key-chart_panel.st-key-chart_panel { gap: 0.7rem !important; }
+.st-key-chart_panel .panel-hero .over { bottom: 0 !important; }
+.st-key-chart_panel .your-bar { margin: 0.18rem 0 !important; }
+.st-key-chart_panel .panel-match { padding: 0.1rem 0.4rem !important; }
+.st-key-chart_panel .panel-match-cover { width: 36px !important; height: 36px !important; }
