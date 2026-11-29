@@ -380,6 +380,15 @@ def spotify_link(track_id: str | None, name: str, artist: str) -> str:
     return "https://open.spotify.com/search/" + quote(f"{name} {artist}")
 
 
+def page_hero(kicker: str, title: str, sub: str) -> None:
+    # The big header on a green fade, the same as US Top Tracks
+    # (style.css .chart-hero).
+    st.markdown(
+        f'<div class="chart-hero"><div class="kicker">{html.escape(kicker)}</div>'
+        f'<div class="title">{html.escape(title)}</div>'
+        f'<div class="sub">{html.escape(sub)}</div></div>',
+        unsafe_allow_html=True)
+
 def banner(kicker: str, title: str, sub: str, cover: str | None = None,
            sub_is_html: bool = False) -> None:
     # html.escape turns characters like < and & into safe text, so a song
@@ -857,7 +866,7 @@ elif page == "Artists":
             (n for n in names if n.lower() == wanted), None)
     # With no artist picked, the banner comes first and the search box under it.
     if not st.session_state.get("artist_pick"):
-        banner("ARTISTS", "Artists",
+        page_hero("ARTISTS", "Artists",
                "See who's on the chart right now, or look up any artist.")
     artist = st.selectbox("Artist", names, index=None, key="artist_pick",
                           placeholder=f"Search {len(names):,} artists",
@@ -921,7 +930,7 @@ else:
         st.session_state["genre_pick"] = wanted if wanted in names else None
     # With no genre picked, the banner comes first and the search box under it.
     if not st.session_state.get("genre_pick"):
-        banner("GENRES", "Explore genres",
+        page_hero("GENRES", "Explore genres",
                "Start with what's big on the chart, or browse every genre by how it sounds.")
     genre = st.selectbox("Genre", names, index=None, key="genre_pick",
                          placeholder=f"Search {len(names)} genres",
