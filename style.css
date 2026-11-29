@@ -588,3 +588,8 @@ a.sd-btn:hover { border-color: #ffffff; }
 .st-key-song_chart { background: #181818; border-radius: 12px; padding: 1.3rem 1.4rem 0.8rem; gap: 0.3rem; margin-top: 1.1rem; }
 .sd-run { color: #b3b3b3; font-size: 0.9rem; padding-bottom: 0.4rem; }
 .sd-run b { color: #ffffff; }
+
+/* Song page buttons: Spotify and Apple Music the same shape as Play preview. */
+a.sd-btn { box-sizing: border-box; height: 44px; padding: 0 22px; font-size: 15px; font-weight: 700; line-height: 1; }
+.st-key-song_hero [data-testid="stColumn"] [data-testid="stHorizontalBlock"] { gap: 0.6rem !important; }
+.st-key-song_hero [data-testid="stColumn"] [data-testid="stColumn"]:first-child { flex: 0 0 158px !important; width: 158px !important; min-width: 158px; }

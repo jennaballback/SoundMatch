@@ -78,7 +78,7 @@ def header(song: tuple, cover, days: list, spotify_link) -> None:
             apple = "https://music.apple.com/us/search?term=" + quote(f"{name} {artist or ''}")
             link_spot.markdown(
                 f'<div class="sd-links"><a class="sd-btn" href="{html.escape(spotify_link(track_id, name, artist or ""))}" '
-                f'target="_blank">Open in Spotify</a><a class="sd-btn" href="{html.escape(apple)}" '
+                f'target="_blank">Spotify</a><a class="sd-btn" href="{html.escape(apple)}" '
                 f'target="_blank">Apple Music</a></div>',
                 unsafe_allow_html=True)
 
@@ -149,3 +149,4 @@ def show(run_query, album_cover, spotify_link, song: tuple, days: list,
                             'preview.</div>', unsafe_allow_html=True)
         if days:
             chart_card(run_query, days)
+
