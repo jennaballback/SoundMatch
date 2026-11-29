@@ -5,12 +5,13 @@
      title. Days without a saved chart are grey.
   3. Two columns:
        left:  the chart, one row per song (chart_list/index.html): rank,
-              arrow vs the previous saved chart, cover, best rank so far
-              and days on the chart. Click a row to show it on the right.
-       right: the song you clicked: big cover, play button (the same
-              Deezer clip button as the Search page), Song page and
-              Artist page buttons, its sound bars and 4 songs that sound
-              like it.
+              arrow vs the previous saved chart, best rank so far and
+              days on the chart. Click a row to show it on the right.
+       right: the song you clicked, in a panel as tall as the screen: its
+              cover across the top with the name, artist, today's rank
+              and days on the chart, play button (the same Deezer clip
+              button as the Search page), Song page and Artist page
+              buttons, its sound bars and 4 songs that sound like it.
 """
 
 import html
@@ -75,28 +76,25 @@ def movement(rank: int, prev_rank) -> tuple:
     return "same", 0
 
 
-def picture(url) -> str:
-    if url:
-        tag = "img"
-        return f'<{tag} class="panel-cover" src="{html.escape(url)}" alt="">'
-    return '<div class="panel-cover empty"></div>'
-
-
 def panel(run_query, album_cover, spotify_link, song_page_link, row, stats) -> None:
     # row is one CHART_SQL row: (rank, name, artist, listeners, track_id,
     # language, prev_rank, link_artist).
     rank, name, artist, _, track_id, language, _, link_artist = row
-    best, days = stats
+    _, days = stats
     artist_url = "?page=Artists&artist=" + quote(link_artist or artist or "")
     with st.container(key="chart_panel"):
-        facts = [f"#{rank} today", f"{days} day{'s' if days != 1 else ''} on the chart"]
-        if best < rank:
-            facts.insert(1, f"best #{best}")
+        # The cover runs edge to edge across the panel's top, with the
+        # name, artist and chart facts on a dark fade at its bottom.
+        cover = album_cover(track_id, name, artist)
+        tag = "img"
+        picture_html = (f'<{tag} src="{html.escape(cover)}" alt="">' if cover
+                        else '<div class="no-cover"></div>')
         st.markdown(
-            f'<div>{picture(album_cover(track_id, name, artist))}'
-            f'<div class="your-name">{html.escape(name)}</div>'
-            f'<div class="your-sub"><a href="{artist_url}" target="_self">{html.escape(artist or "")}</a>'
-            f' &middot; {" &middot; ".join(facts)}</div></div>',
+            f'<div class="panel-hero">{picture_html}<div class="fade"></div>'
+            f'<div class="over"><div class="your-name">{html.escape(name)}</div>'
+            f'<div><a href="{artist_url}" target="_self">{html.escape(artist or "")}</a></div>'
+            f'<div>#{rank} today &middot; {days} day{"s" if days != 1 else ""} on the chart</div>'
+            f'</div></div>',
             unsafe_allow_html=True)
 
         button_spot, link_spot = st.columns([1, 3], vertical_alignment="center", gap="small")
@@ -118,7 +116,6 @@ def panel(run_query, album_cover, spotify_link, song_page_link, row, stats) -> N
             return
 
         sound = run_query(SOUND_SQL, (track_id,))
-        tag = "img"
         bars = ""
         if sound and sound[0][0] is not None:
             bars = "".join(
@@ -136,10 +133,13 @@ def panel(run_query, album_cover, spotify_link, song_page_link, row, stats) -> N
             f'<div class="sub">{html.escape(m[1] or "")}</div></div>'
             f'<div class="pct">{max(0, round(100 * (1 - float(m[3]))))}%</div></a>'
             for m, url in zip(matches, found))
+        # Bars and matches are two separate blocks, so the panel can spread
+        # its blocks evenly down its height (style.css).
+        if bars:
+            st.markdown(f'<div class="panel-bars">{bars}</div>', unsafe_allow_html=True)
         st.markdown(
-            bars
-            + '<div class="your-label panel-label">SOUNDS LIKE</div>'
-            + (lines or '<div class="your-note">No close matches found.</div>'),
+            '<div class="panel-sounds"><div class="your-label panel-label">SOUNDS LIKE</div>'
+            + (lines or '<div class="your-note">No close matches found.</div>') + '</div>',
             unsafe_allow_html=True)
 
 
@@ -181,7 +181,7 @@ def show(run_query, album_cover, spotify_link, song_page_link, chart_sql: str) -
     keys = [row["key"] for row in rows]
     picked = clicked if clicked in keys else keys[0]
 
-    left, right = st.columns([1.9, 1], gap="large")
+    left, right = st.columns([1.7, 1], gap="large")
     with left:
         chart_list(rows=rows, picked=picked, key="chart_pick", default=None)
     with right:
