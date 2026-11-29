@@ -42,6 +42,7 @@ import sidebar_extras
 import search_page
 import results_page
 import tracks_page
+import artist_detail
 import genre_detail
 from artists_page import show_overview as artists_overview
 from genres_page import show_overview as genres_overview
@@ -883,38 +884,11 @@ elif page == "Artists":
             st.query_params["artist"] = artist
         songs = run_query(ARTIST_SONGS_SQL, {"artist": artist})
         profile = run_query(ARTIST_PROFILE_SQL, {"artist": artist})[0]
-        charted = [r for r in songs if r[4]]
-        sub = f"{len(songs)} song{'' if len(songs) == 1 else 's'} in the catalog"
-        if charted:
-            days = sum(r[4] for r in charted)
-            best = min(r[5] for r in charted)
-            sub += f"  -  {len(charted)} on the US chart, best rank #{best}, {days} chart days in total"
-        banner("ARTIST", artist, sub)
         sidebar_extras.remember("artist", artist, "Artist",
                                 "?page=Artists&artist=" + quote(artist))
-
-        if profile[0] is not None:
-            sound_profile(profile, catalog_profile())
-
-        # Match % works like the genres' one: distance 0.05 shows as 95%.
-        close = similar_artists(artist)
-        if close:
-            st.markdown('<div class="section-title">Similar artists</div>'
-                        '<div class="chips">'
-                        + "".join(artist_chip(name, f"{max(0, round(100 * (1 - float(d))))}%")
-                                  for name, d in close)
-                        + "</div>", unsafe_allow_html=True)
-
-        tracklist(
-            ["#", "Title", "On the chart", "Popularity"],
-            [[str(i), r[1], "featured" if r[3] > 1 else "",
-              spotify_link(r[0], r[1], artist),
-              f'<td class="lang">'
-              f'{f"{r[4]} days, best #{r[5]}, last {r[6]:%b %d}" if r[4] else ""}</td>'
-              f'<td class="right">{r[2] if r[2] is not None else ""}</td>',
-              song_page_link(r[0])]
-             for i, r in enumerate(songs, start=1)],
-        )
+        # The page itself lives in artist_detail.py.
+        artist_detail.show(album_cover, artist, songs, profile, catalog_profile(),
+                           similar_artists(artist))
 
 # ---------------------------------------------------------------------
 # Page 4: genres. Chart tiles and a card per genre; pick one to see its sound,
