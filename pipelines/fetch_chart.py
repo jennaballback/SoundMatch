@@ -1,4 +1,4 @@
-"""Save today's Last.fm US top tracks as a dated snapshot in Postgres.
+﻿"""Save today's Last.fm US top tracks as a dated snapshot in Postgres.
 
 Usage:
     python pipelines/fetch_chart.py --file data/sample_lastfm_chart.json   # offline test, no API key needed
@@ -83,13 +83,13 @@ def has_sql(path: Path) -> bool:
     """True if the file contains something besides comments and blank lines."""
     if not path.exists():
         return False
-    without_comments = re.sub(r"--[^\n]*", "", path.read_text())
+    without_comments = re.sub(r"--[^\n]*", "", path.read_text(encoding="utf-8-sig"))
     return without_comments.strip() != ""
 
 
 def run_sql_file(cur: psycopg.Cursor, path: Path, step: str) -> None:
     if has_sql(path):
-        cur.execute(path.read_text())
+        cur.execute(path.read_text(encoding="utf-8-sig"))
         print(f"{step}: ran {path.name}")
     else:
         print(f"{step}: skipped, {path.name} has no SQL yet (see WEEK2.md)")
@@ -123,7 +123,7 @@ def main() -> None:
     print(f"         got {n_tracks} tracks for {args.date}")
 
     with psycopg.connect(args.dsn) as conn, conn.cursor() as cur:
-        cur.execute(SCHEMA_SQL.read_text())
+        cur.execute(SCHEMA_SQL.read_text(encoding="utf-8-sig"))
 
         # 2. LOAD: one row per day. Re-running the same day overwrites it.
         cur.execute(
