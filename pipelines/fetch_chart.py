@@ -1,4 +1,4 @@
-﻿"""Save today's Apple Music US top 100 as a dated snapshot in Postgres.
+"""Save today's Apple Music US top 100 as a dated snapshot in Postgres.
 
 Usage:
     python pipelines/fetch_chart.py --file data/sample_lastfm_chart.json   # offline test
@@ -81,6 +81,25 @@ def fetch_from_apple() -> dict:
     return {"source": "apple_music", "tracks": {"track": tracks}}
 
 
+def main_artist(credit: str, known: set[str]) -> str:
+    """The main artist from Apple's full credit.
+
+    Apple lists everyone on a song as one name, like "Justice, Tame Impala,
+    SZA & King Gizzard & The Lizard Wizard"; Last.fm (and the catalog)
+    only had the first one, "Justice". Names can contain ", " or " & "
+    themselves ("Tyler, The Creator", "Simon & Garfunkel"), so the longest
+    start of the credit that's already an artist in the catalog wins.
+    A new artist the catalog doesn't know gets the part before the first
+    ", " or " & ".
+    """
+    pieces = re.split(r"(, | & )", credit)
+    starts = ["".join(pieces[:i]) for i in range(len(pieces), 0, -2)]  # longest first
+    for start in starts:
+        if start.lower() in known:
+            return start
+    return pieces[0]
+
+
 def has_sql(path: Path) -> bool:
     """True if the file contains something besides comments and blank lines."""
     if not path.exists():
@@ -123,6 +142,16 @@ def main() -> None:
 
     with psycopg.connect(args.dsn) as conn, conn.cursor() as cur:
         cur.execute(SCHEMA_SQL.read_text(encoding="utf-8-sig"))
+
+        # Apple credits every artist on a song; keep just the main one so
+        # it matches the catalog (see main_artist).
+        if payload.get("source") == "apple_music":
+            tracks = payload["tracks"]["track"]
+            cur.execute("SELECT lower(name) FROM artists")
+            known = {row[0] for row in cur.fetchall()}
+            for track in tracks:
+                track["apple_artist"] = track["artist"]["name"]
+                track["artist"]["name"] = main_artist(track["apple_artist"], known)
 
         # 2. LOAD: one row per day. Re-running the same day overwrites it.
         cur.execute(
