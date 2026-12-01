@@ -1,4 +1,4 @@
-﻿# SoundMatch
+# SoundMatch
 
 **Try it live: [soundmatch.streamlit.app](https://soundmatch.streamlit.app)**
 
@@ -8,7 +8,7 @@ Behind the app is an end-to-end data project I built from the ground up: a daily
 
 ### Features
 - **Search as you type.** Song suggestions with album covers appear as you type. Pick one to get a ranked list of the closest matches, each with a match score and a play button that opens the song on Spotify.
-- **A daily chart history.** Every morning a scheduled job saves the Last.fm US top 100 as a dated snapshot. The chart page shows how many spots each song moved since the last saved chart (green up, red down) and marks new entries.
+- **A daily chart history.** Every morning a scheduled job saves the Apple Music US top 100 (Last.fm's US top 100 before December 2026) as a dated snapshot. The chart page shows how many spots each song moved since the last saved chart (green up, red down) and marks new entries.
 - **Song pages.** Clicking any song title opens its page: the album cover, a built-in player, bars showing how it sounds (energy, mood, danceability and more), a line graph of its chart ranks day by day, and the songs that sound closest to it. The artist and genres under the title are links to their own pages.
 - **Artist pages.** Each artist gets a page with their songs, their chart stats and their average sound compared with the average song in the catalog.
 - **Genre explorer.** Browse every genre with its song count. A genre's page shows how it sounds, its top songs and the genres that sound most like it, worked out in SQL by comparing every genre's average sound with every other's.
@@ -16,13 +16,13 @@ Behind the app is an end-to-end data project I built from the ground up: a daily
 
 ## Architecture
  
-Raw data lands untouched in a `staging` schema (the Kaggle CSV via `COPY`, each day's Last.fm response as `jsonb`), and SQL scripts transform it into a normalized model: tracks, artists, genres, audio features and dated chart entries. A Python job run daily by Windows Task Scheduler extracts the chart, loads it and runs the transform and matching SQL in one transaction, then estimates audio features for any chart songs the catalog doesn't have, while the similarity search lives in the database as a SQL function. A Streamlit front end queries Postgres directly for every page: search, the daily chart, and the song, artist and genre pages.
+Raw data lands untouched in a `staging` schema (the Kaggle CSV via `COPY`, each day's chart as `jsonb`), and SQL scripts transform it into a normalized model: tracks, artists, genres, audio features and dated chart entries. A Python job run daily by GitHub Actions extracts the chart, loads it and runs the transform and matching SQL in one transaction, then estimates audio features for any chart songs the catalog doesn't have, while the similarity search lives in the database as a SQL function. A Streamlit front end queries Postgres directly for every page: search, the daily chart, and the song, artist and genre pages.
  
 ```
 Kaggle CSV   --COPY-->  staging.kaggle_tracks    --002-->  tracks, artists, track_artists,
                                                            genres, track_genres, audio_features
                                                                     |
-Last.fm API  --daily--> staging.lastfm_chart_raw --003-->  chart_entries --004--> matched to tracks
+Apple Music  --daily--> staging.lastfm_chart_raw --003-->  chart_entries --004--> matched to tracks
                                                                     |
                               unmatched songs: Deezer preview -> librosa -> mood model
                               -> added to tracks as "estimated" (analyze_chart_songs.py)
@@ -32,11 +32,11 @@ Last.fm API  --daily--> staging.lastfm_chart_raw --003-->  chart_entries --004--
                                                           Streamlit app (app.py)
 ```
  
-Stack: Postgres 16 in Docker, Python 3 with psycopg 3, Streamlit, scikit-learn and librosa. Data comes from Kaggle, Last.fm and Deezer, all free. The live site runs on Streamlit Community Cloud, with the database hosted on Neon.
+Stack: Postgres 16 in Docker, Python 3 with psycopg 3, Streamlit, scikit-learn and librosa. Data comes from Kaggle, Apple Music, Last.fm and Deezer, all free. The live site runs on Streamlit Community Cloud, with the database hosted on Neon.
 
 ## Design decisions
  
-**Data sources after Spotify closed its API.** Spotify stopped giving new apps audio features and recommendations in late 2024. So the song catalog and its audio features come from the [Kaggle Spotify Tracks dataset](https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset), the daily chart comes from Last.fm, and 30-second previews and album covers come from Deezer. All three are free.
+**Data sources after Spotify closed its API.** Spotify stopped giving new apps audio features and recommendations in late 2024. So the song catalog and its audio features come from the [Kaggle Spotify Tracks dataset](https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset), the daily chart comes from Apple Music's free US top 100 feed (it came from Last.fm until Last.fm made its US chart a paid feature in December 2026), genre tags come from Last.fm, and 30-second previews and album covers come from Deezer. All three are free.
  
 **Raw data first, safe to re-run.** Everything lands untouched in a `staging` schema (the CSV as all-text columns, each day's API response as raw `jsonb`) and is cleaned with SQL afterwards. If the API changes shape or my transform has a bug, I fix the SQL and re-run it without calling the API again. Every load runs in one transaction with `ON CONFLICT` upserts, so running the daily job twice, or re-running it after a failure, never duplicates data.
  
@@ -58,7 +58,7 @@ I used Claude as a pair programmer throughout. I directed the project: what to b
 docker-compose.yml              Postgres 16 in Docker
 sql/001_schema.sql              the data model, with comments on each table
 sql/002_transform_catalog.sql   staging CSV -> clean catalog tables
-sql/003_transform_chart.sql     raw Last.fm JSON -> chart_entries
+sql/003_transform_chart.sql     daily chart JSON -> chart_entries
 sql/004_match_chart.sql         link chart songs to catalog tracks
 sql/005_similar_songs.sql       the similar_songs() search function
 sql/006_track_language.sql      best guess at each song's language (run before 005)

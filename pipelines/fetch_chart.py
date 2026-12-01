@@ -1,14 +1,14 @@
-﻿"""Save today's Last.fm US top tracks as a dated snapshot in Postgres.
+﻿"""Save today's Apple Music US top 100 as a dated snapshot in Postgres.
 
 Usage:
-    python pipelines/fetch_chart.py --file data/sample_lastfm_chart.json   # offline test, no API key needed
-    python pipelines/fetch_chart.py                                         # the real thing (needs LASTFM_API_KEY in .env)
+    python pipelines/fetch_chart.py --file data/sample_lastfm_chart.json   # offline test
+    python pipelines/fetch_chart.py                                         # the real thing (no key needed)
     python pipelines/fetch_chart.py --date 2026-09-20 --file data/sample_lastfm_chart.json
                                                                             # pretend the sample is another day
 
 What it does, in one transaction:
-    1. EXTRACT    call the Last.fm API, or read a saved JSON file with --file
-    2. LOAD       store the raw JSON, untouched, in staging.lastfm_chart_raw (one row per day)
+    1. EXTRACT    get Apple Music's US most-played chart, or read a saved JSON file with --file
+    2. LOAD       store the chart JSON in staging.lastfm_chart_raw (one row per day)
     3. TRANSFORM  run sql/003_transform_chart.sql: raw JSON -> chart_entries rows   <- you write this
     4. MATCH      run sql/004_match_chart.sql: link chart rows to catalog tracks    <- you write this
     5. Print what's in chart_entries for that day
@@ -17,6 +17,12 @@ Safe to run as many times as you like: every step upserts, so a second run
 on the same day replaces that day's snapshot instead of duplicating it.
 Steps 3 and 4 are skipped with a message until you've written those files,
 so you can run this right away and watch the raw JSON land first.
+
+Where the chart comes from: until 2026-12-01 it was Last.fm's US top tracks,
+until Last.fm made that list paid. Since then it's Apple Music's free daily
+US top 100 (most played songs), reshaped to look like Last.fm's answer so
+sql/003 and everything after it work unchanged. That's why the tables and
+columns still say "lastfm".
 """
 
 import argparse
@@ -37,46 +43,42 @@ SCHEMA_SQL = ROOT / "sql" / "001_schema.sql"
 TRANSFORM_SQL = ROOT / "sql" / "003_transform_chart.sql"
 MATCH_SQL = ROOT / "sql" / "004_match_chart.sql"
 
-LASTFM_URL = "https://ws.audioscrobbler.com/2.0/"
+# Apple's free chart feeds. The second address is the older one, tried if
+# the first ever stops answering.
+APPLE_URLS = [
+    "https://rss.marketingtools.apple.com/api/v2/us/music/most-played/100/songs.json",
+    "https://rss.applemarketingtools.com/api/v2/us/music/most-played/100/songs.json",
+]
 DEFAULT_DSN = "postgresql://music:music@localhost:5432/music"
 
 
-def fetch_from_lastfm(api_key: str) -> dict:
-    """Call geo.getTopTracks and return the parsed JSON.
+def fetch_from_apple() -> dict:
+    """Apple Music's US top 100 most-played songs, shaped like Last.fm's chart.
 
-    Docs: https://www.last.fm/api/show/geo.getTopTracks
+    Apple's free feed (no key) has a "results" list, best first, with
+    "name" and "artistName". sql/003 reads Last.fm's layout:
+    tracks.track[], each with name, artist.name and @attr.rank counting
+    from 0. Apple has no listener counts, so listeners is left empty.
     """
-    # TODO (you): fill in the query parameters. Last.fm reads them from the
-    # URL, like ?method=...&country=...  requests builds that URL for you
-    # from this dict. You need five keys:
-    #   method   the API method, in lowercase: "geo.gettoptracks"
-    #   country  the country's full English name, as Last.fm spells it
-    #   api_key  the key passed into this function
-    #   format   "json" (the default is XML)
-    #   limit    how many tracks to get; 50 is the default, 100 is a nice round chart
-    params = {
-        "method": "geo.gettoptracks",
-        "country": "United States",
-        "api_key": api_key,
-        "format": "json",
-        "limit": 100,
-    }
-
-    try:
-        response = requests.get(LASTFM_URL, params=params, timeout=30)
-    except requests.RequestException as e:
-        sys.exit(f"Couldn't reach Last.fm. Check your internet connection. Details: {e}")
-    try:
-        data = response.json()
-    except ValueError:
-        sys.exit(f"Last.fm sent back something that isn't JSON (HTTP {response.status_code}). Try again in a minute.")
-
-    # Last.fm reports problems (bad key, missing parameter...) as JSON with
-    # an "error" number and a "message", so check for that before anything else.
-    if "error" in data:
-        sys.exit(f"Last.fm said no (error {data['error']}): {data.get('message')}")
-    response.raise_for_status()
-    return data
+    last_error = None
+    for url in APPLE_URLS:
+        try:
+            response = requests.get(url, timeout=30)
+            response.raise_for_status()
+            songs = response.json()["feed"]["results"]
+            break
+        except (requests.RequestException, ValueError, KeyError) as e:
+            last_error = e
+    else:
+        sys.exit(f"Couldn't get Apple Music's chart. Try again in a minute. Details: {last_error}")
+    tracks = [{"name": song["name"],
+               "artist": {"name": song["artistName"]},
+               "listeners": None,
+               "@attr": {"rank": str(i)},
+               "apple_id": song.get("id"),
+               "url": song.get("url")}
+              for i, song in enumerate(songs)]
+    return {"source": "apple_music", "tracks": {"track": tracks}}
 
 
 def has_sql(path: Path) -> bool:
@@ -111,15 +113,12 @@ def main() -> None:
         payload = json.loads(args.file.read_text(encoding="utf-8"))
         print(f"Extract: read {args.file}")
     else:
-        api_key = os.environ.get("LASTFM_API_KEY", "").strip()
-        if not api_key:
-            sys.exit("LASTFM_API_KEY is empty. Put your key in the .env file (see WEEK2.md, step 2).")
-        payload = fetch_from_lastfm(api_key)
-        print("Extract: called the Last.fm API")
+        payload = fetch_from_apple()
+        print("Extract: got Apple Music's US top 100")
 
     n_tracks = len(payload.get("tracks", {}).get("track", []))
     if n_tracks == 0:
-        sys.exit("The response has no tracks in it, so nothing was saved. Check the params in fetch_from_lastfm().")
+        sys.exit("The chart came back empty, so nothing was saved. Try again in a minute.")
     print(f"         got {n_tracks} tracks for {args.date}")
 
     with psycopg.connect(args.dsn) as conn, conn.cursor() as cur:
