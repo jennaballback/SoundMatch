@@ -268,6 +268,29 @@ def save(cur: psycopg.Cursor, song: dict) -> None:
           AND lastfm_artist_name = %(chart_artist)s""", song)
 
 
+def already_have(cur: psycopg.Cursor, name: str, artist: str) -> str | None:
+    """A catalog song by this artist with the same title once "(feat. X)",
+    "[from ...]" and the like are ignored, or None. Picks the one that has
+    been on the chart most, so a renamed chart song keeps its history."""
+    cur.execute("""
+        SELECT t.track_id, t.name
+        FROM tracks t
+        JOIN track_artists ta ON ta.track_id = t.track_id AND ta.position = 1
+        JOIN artists a ON a.artist_id = ta.artist_id
+        WHERE lower(a.name) = lower(%s)
+        ORDER BY (SELECT count(*) FROM chart_entries c WHERE c.track_id = t.track_id) DESC,
+                 t.popularity DESC NULLS LAST""", (artist,))
+    wanted = title_key(name)
+    return next((track_id for track_id, title in cur.fetchall()
+                 if wanted and title_key(title) == wanted), None)
+
+
+def title_key(title: str) -> str:
+    """A title with [square bracket] parts dropped, lowercased, for spotting
+    a renamed song. "(feat. X)" stays: it can mean a different version."""
+    return " ".join(re.sub(r"[\W_]+", " ", re.sub(r"\[.*?\]", " ", title or "").casefold()).split())
+
+
 def main() -> None:
     load_dotenv(ROOT / ".env")
     parser = argparse.ArgumentParser(description="Estimate mood scores for chart songs missing from the catalog.")
@@ -297,6 +320,15 @@ def main() -> None:
         added = 0
         for i, (chart_name, chart_artist) in enumerate(missing, start=1):
             label = f"{i:>3}/{len(missing)}  {chart_name} by {chart_artist}"
+            same = already_have(cur, chart_name, chart_artist)
+            if same:
+                cur.execute("""
+                    UPDATE chart_entries SET track_id = %s
+                    WHERE track_id IS NULL AND lastfm_track_name = %s AND lastfm_artist_name = %s""",
+                            (same, chart_name, chart_artist))
+                conn.commit()
+                print(f"{label}: already in the catalog under another name, linked")
+                continue
             try:
                 result = analyze(chart_name, chart_artist, api_key, bundle)
             except Exception as error:  # one bad song shouldn't stop the rest
