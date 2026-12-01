@@ -11,7 +11,6 @@ on:
     # morning with a second try at midday. Both save under the same Eastern
     # date, so the second one just refreshes it.
     - cron: "23 11 * * *"   # 11:23 UTC = 6:23am Eastern (7:23am in summer)
-    - cron: "23 17 * * *"   # 17:23 UTC = 12:23pm Eastern (1:23pm in summer)
   workflow_dispatch:        # adds a "Run workflow" button on the Actions tab
 
 jobs:
