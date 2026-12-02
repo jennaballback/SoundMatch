@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <style>
   html, body {
     margin: 0; padding: 0; background: transparent; color: #ffffff; overflow: hidden;
@@ -32,6 +32,41 @@
   .head { height: 28px; cursor: default; color: #8a8a8a; font-size: 12px; }
   .head:hover { background: none; }
   .head .peak, .head .days { color: #8a8a8a; font-size: 12px; }
+
+  /* Phones: no Best and Days columns (they go on a third line under the
+     artist), and the song you tap opens a box right under it. */
+  .meta { display: none; color: #8a8a8a; font-size: 12px; margin-top: 2px; }
+  body.phone .row { gap: 10px; height: 64px; padding: 0 8px; }
+  body.phone .num { width: 22px; font-size: 15px; }
+  body.phone .move { width: 34px; font-size: 12px; }
+  body.phone .cover { width: 42px; height: 42px; }
+  body.phone .name { font-size: 15px; }
+  body.phone .artist { font-size: 13px; }
+  body.phone .peak, body.phone .days, body.phone .head { display: none; }
+  body.phone .meta { display: block; }
+  .open { background: #1a1a1a; border-radius: 0 0 10px 10px; margin: 0 6px 8px 6px; padding: 12px 14px 8px 14px; }
+  .buttons { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .play {
+    width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer; flex: none;
+    background: #1ed760; color: #000000; font-size: 15px; padding: 0;
+  }
+  .pill {
+    border: 1px solid #727272; border-radius: 999px; padding: 7px 13px; color: #ffffff;
+    font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  }
+  .bar { display: flex; align-items: center; gap: 10px; margin: 7px 0; color: #cfcfcf; font-size: 13px; }
+  .bar span { width: 62px; flex: none; }
+  .track { flex: 1; height: 4px; border-radius: 2px; background: #333333; }
+  .track.empty { background: repeating-linear-gradient(90deg, #2a2a2a 0 6px, #222222 6px 12px); }
+  .fill { height: 4px; border-radius: 2px; background: #1ed760; }
+  .label { color: #b3b3b3; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; margin: 14px 0 4px 0; }
+  .match { display: flex; align-items: center; gap: 10px; padding: 5px 0; color: #ffffff; text-decoration: none; }
+  .match .cover { width: 38px; height: 38px; }
+  .match .name { font-size: 14px; }
+  .match .artist { font-size: 12px; }
+  .pct { color: #1ed760; font-weight: 800; font-size: 14px; flex: none; }
+  .note { color: #9a9a9a; font-size: 13px; line-height: 1.45; margin: 10px 0 6px 0; }
+  .note b { color: #e0e0e0; }
 </style>
 <div id="list"></div>
 
@@ -44,9 +79,27 @@
   // The small album covers come from Deezer's free API, asked the same way
   // as the search box does it (see song_search/index.html).
 
+  //
+  // On a phone (screen 640px wide or less, when style.css hides the panel)
+  // the song you tap opens right under its row instead: play button, Song
+  // page and Artist page, sound bars and 4 songs that sound like it. Those
+  // facts come from tracks_page.py as "detail" a moment after the tap.
+  // Tap the same song again to close it.
+
   const list = document.getElementById("list");
   let rows = [];
   let picked = null;
+  let detail = null;      // the picked song's facts (tracks_page.py panel())
+  let openKey = null;     // phone: the song that's open under its row
+  let phone = null;
+
+  // The page's width, not this little frame's. Same number as the
+  // "max-width: 640px" in style.css.
+  function isPhone() {
+    let width = window.innerWidth;
+    try { width = window.parent.innerWidth; } catch (e) {}
+    return width <= 640;
+  }
 
   function send(type, data) {
     window.parent.postMessage(Object.assign({isStreamlitMessage: true, type: type}, data), "*");
@@ -57,8 +110,13 @@
     const args = event.data.args || {};
     rows = args.rows || [];
     picked = args.picked;
+    detail = args.detail || null;
     draw();
   });
+
+  // Turning the phone, or making a window narrow, can switch layouts.
+  window.addEventListener("resize", function () { if (isPhone() !== phone) draw(); });
+  try { window.parent.addEventListener("resize", function () { if (isPhone() !== phone) draw(); }); } catch (e) {}
 
   function moveText(row) {
     if (row.move === "new") return ["new", "NEW"];
@@ -77,6 +135,8 @@
   }
 
   function draw() {
+    phone = isPhone();
+    document.body.classList.toggle("phone", phone);
     list.innerHTML = "";
     const head = document.createElement("div");
     head.className = "row head";
@@ -94,20 +154,188 @@
       cover.setAttribute("data-key", row.key);
       const text = document.createElement("div");
       text.className = "text";
-      text.appendChild(cell("div", "name", row.name + (row.xmas ? " \uD83C\uDF84" : "")));
+      text.appendChild(cell("div", "name", row.name + (row.xmas ? " 🎄" : "")));
       text.appendChild(cell("div", "artist", row.artist));
+      text.appendChild(cell("div", "meta", "Best #" + row.peak + " · " + row.days + "d"));
       el.appendChild(text);
       el.appendChild(cell("div", "peak", "#" + row.peak));
       el.appendChild(cell("div", "days", row.days + "d"));
       el.addEventListener("click", function () {
+        if (phone) {
+          // Tap the open song again to close it.
+          openKey = openKey === row.key ? null : row.key;
+          const changed = picked !== row.key;
+          picked = row.key;
+          draw();
+          if (changed) send("streamlit:setComponentValue", {value: row.key, dataType: "json"});
+          return;
+        }
         picked = row.key;
         Array.from(list.children).forEach(function (r) { r.classList.remove("on"); });
         el.classList.add("on");
         send("streamlit:setComponentValue", {value: row.key, dataType: "json"});
       });
       list.appendChild(el);
+      if (phone && row.key === openKey) list.appendChild(openBox(row));
     });
+    resize();
+  }
+
+  function resize() {
     send("streamlit:setFrameHeight", {height: document.body.scrollHeight + 4});
+  }
+
+  // ---- Phones: the box that opens under the song you tap ---------------
+  // Links open in the whole page, the same as the panel's links (a link
+  // inside this little frame would only change the frame).
+  function go(url) {
+    try {
+      const a = window.parent.document.createElement("a");
+      a.href = url;
+      a.target = "_self";
+      window.parent.document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e) {
+      window.open(url, "_top");
+    }
+  }
+
+  function link(className, text, url) {
+    const a = cell("a", className, text);
+    a.href = url;
+    a.addEventListener("click", function (event) { event.preventDefault(); go(url); });
+    return a;
+  }
+
+  function openBox(row) {
+    const box = document.createElement("div");
+    box.className = "open";
+    // The facts for this song arrive a moment after the tap.
+    if (!detail || detail.key !== row.key) {
+      box.appendChild(cell("div", "note", "Loading…"));
+      return box;
+    }
+    const buttons = document.createElement("div");
+    buttons.className = "buttons";
+    buttons.appendChild(playButton(row));
+    buttons.appendChild(link("pill", "Song page", detail.song_url));
+    buttons.appendChild(link("pill", "Artist page", detail.artist_url));
+    box.appendChild(buttons);
+
+    if (detail.waiting) {
+      ["Energy", "Dance", "Happy", "Acoustic"].forEach(function (label) {
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        bar.appendChild(cell("span", "", label));
+        bar.appendChild(cell("div", "track empty", ""));
+        box.appendChild(bar);
+      });
+      const note = document.createElement("div");
+      note.className = "note";
+      note.appendChild(cell("b", "", "Not analyzed yet. "));
+      note.appendChild(document.createTextNode(
+        "New chart songs get their sound measured in the daily update, usually by the next morning."));
+      box.appendChild(note);
+      return box;
+    }
+
+    detail.bars.forEach(function (b) {
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.appendChild(cell("span", "", b[0]));
+      const track = cell("div", "track", "");
+      const fill = cell("div", "fill", "");
+      fill.style.width = b[1] + "%";
+      track.appendChild(fill);
+      bar.appendChild(track);
+      box.appendChild(bar);
+    });
+
+    box.appendChild(cell("div", "label", "SOUNDS LIKE"));
+    if (!detail.matches.length) box.appendChild(cell("div", "note", "No close matches found."));
+    detail.matches.forEach(function (m) {
+      const a = link("match", "", m.url);
+      const cover = cell("div", "cover", "♫");
+      if (m.cover) {
+        const picture = document.createElement("img");
+        picture.src = m.cover;
+        cover.textContent = "";
+        cover.appendChild(picture);
+      }
+      a.appendChild(cover);
+      const text = document.createElement("div");
+      text.className = "text";
+      text.appendChild(cell("div", "name", m.name));
+      text.appendChild(cell("div", "artist", m.artist));
+      a.appendChild(text);
+      a.appendChild(cell("div", "pct", m.pct + "%"));
+      box.appendChild(a);
+    });
+    return box;
+  }
+
+  // ---- Phones: the play button (same as play_clip/index.html) ----------
+  // Deezer's free 30 second clip plays right here. If Deezer has no clip,
+  // the button opens the song on Spotify instead.
+  const audio = new Audio();
+  const clips = {};       // key -> clip url ("" = none on Deezer)
+  let playingKey = null;
+
+  function findClip(row, done) {
+    if (row.track_id && row.track_id.indexOf("deezer:") === 0) {
+      deezer("track/" + row.track_id.slice(7), function (d) { done((d && d.preview) || ""); });
+      return;
+    }
+    const pick = function (d) {
+      const hit = ((d && d.data) || []).find(function (r) { return r.preview && sameSong(row, r); });
+      return hit ? hit.preview : "";
+    };
+    const q = 'artist:"' + row.artist + '" track:"' + row.name + '"';
+    deezer("search?limit=10&q=" + encodeURIComponent(q), function (d) {
+      const url = pick(d);
+      if (url) { done(url); return; }
+      deezer("search?limit=10&q=" + encodeURIComponent(row.name + " " + row.artist), function (d2) {
+        done(pick(d2));
+      });
+    });
+  }
+
+  // Pause sign on the button of the song that's playing.
+  function showPlaying() {
+    list.querySelectorAll(".play").forEach(function (b) {
+      const on = b.getAttribute("data-key") === playingKey && !audio.paused;
+      b.innerHTML = on ? "&#10074;&#10074;" : "&#9654;";
+    });
+  }
+  ["play", "pause", "ended"].forEach(function (e) { audio.addEventListener(e, showPlaying); });
+
+  function playButton(row) {
+    const button = cell("button", "play", "");
+    button.setAttribute("data-key", row.key);
+    button.innerHTML = (playingKey === row.key && !audio.paused) ? "&#10074;&#10074;" : "&#9654;";
+    const start = function () {
+      const url = clips[row.key];
+      if (!url) { window.open(detail.spotify, "_blank"); return; }
+      if (playingKey === row.key && !audio.paused) { audio.pause(); return; }
+      if (playingKey !== row.key) { audio.src = url; playingKey = row.key; }
+      audio.play();
+    };
+    // Ask Deezer as soon as the box opens, so the clip is ready by the tap
+    // (phones only let sound start right on a tap).
+    if (!(row.key in clips)) {
+      clips[row.key] = undefined;
+      findClip(row, function (url) { clips[row.key] = url; });
+    }
+    button.addEventListener("click", function (event) {
+      event.stopPropagation();
+      if (clips[row.key] === undefined) {
+        findClip(row, function (url) { clips[row.key] = url; start(); });
+        return;
+      }
+      start();
+    });
+    return button;
   }
 
   // ---- Album covers from Deezer -----------------------------------------

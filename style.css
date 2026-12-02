@@ -593,3 +593,14 @@ a.sd-btn:hover { border-color: #ffffff; }
 a.sd-btn { box-sizing: border-box; height: 44px; padding: 0 22px; font-size: 15px; font-weight: 700; line-height: 1; }
 .st-key-song_hero [data-testid="stColumn"] [data-testid="stHorizontalBlock"] { gap: 0.6rem !important; }
 .st-key-song_hero [data-testid="stColumn"] [data-testid="stColumn"]:first-child { flex: 0 0 158px !important; width: 158px !important; min-width: 158px; }
+
+/* US top tracks on a phone (640px wide or less). Streamlit stacks the two
+   columns there, so the song panel ended up under all 100 songs. It's
+   hidden instead, and the song you tap opens right under its row in the
+   chart list (chart_list/index.html). Computers don't change. */
+@media (max-width: 640px) {
+    [data-testid="stColumn"]:has(.st-key-chart_panel) { display: none !important; }
+    .chart-hero .title { font-size: 2.4rem; }
+    .chart-hero .sub { font-size: 0.9rem; }
+    .st-key-chart_date_box { padding-top: 0; }
+}

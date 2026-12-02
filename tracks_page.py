@@ -1,4 +1,4 @@
-"""The US top tracks page (app.py calls show).
+﻿"""The US top tracks page (app.py calls show).
 
   1. A green fade across the top of the page with the title.
   2. The little chart date calendar (chart_calendar/index.html) beside the
@@ -12,6 +12,10 @@
               and days on the chart, play button (the same Deezer clip
               button as the Search page), Song page and Artist page
               buttons, its sound bars and 4 songs that sound like it.
+
+On a phone the two columns would stack, so the panel ended up under all
+100 songs. There the panel is hidden (style.css) and the same song facts
+open right under the song you tap, inside the chart list.
 """
 
 import html
@@ -84,12 +88,18 @@ def movement(rank: int, prev_rank) -> tuple:
     return "same", 0
 
 
-def panel(run_query, album_cover, spotify_link, song_page_link, row, stats) -> None:
+def panel(run_query, album_cover, spotify_link, song_page_link, row, stats) -> dict:
     # row is one CHART_SQL row: (rank, name, artist, listeners, track_id,
     # language, prev_rank, link_artist).
+    # Gives back the same facts as a small dict, for the phone layout
+    # (it opens them under the song you tap in the chart list).
     rank, name, artist, _, track_id, language, _, link_artist = row
     _, days = stats
     artist_url = "?page=Artists&artist=" + quote(link_artist or artist or "")
+    phone = {"key": song_key(name, artist), "track_id": track_id or "chart-song",
+             "song_url": song_page_link(track_id, name, artist), "artist_url": artist_url,
+             "spotify": spotify_link(track_id, name, artist or ""),
+             "bars": [], "matches": [], "waiting": not track_id}
     with st.container(key="chart_panel"):
         # The cover runs edge to edge across the panel's top, with the
         # name, artist and chart facts on a dark fade at its bottom.
@@ -128,7 +138,7 @@ def panel(run_query, album_cover, spotify_link, song_page_link, row, stats) -> N
             st.markdown('<div class="panel-wait"><b>Not analyzed yet.</b> New chart songs get their '
                         'sound measured in the daily update, usually by the next morning.</div>',
                         unsafe_allow_html=True)
-            return
+            return phone
 
         sound = run_query(SOUND_SQL, (track_id,))
         bars = ""
@@ -138,6 +148,8 @@ def panel(run_query, album_cover, spotify_link, song_page_link, row, stats) -> N
                 f'<div class="fill" style="width:{min(100, 100 * float(value or 0)):.0f}%"></div>'
                 f'</div></div>'
                 for label, value in zip(["Energy", "Dance", "Happy", "Acoustic"], sound[0]))
+            phone["bars"] = [[label, min(100, round(100 * float(value or 0)))]
+                             for label, value in zip(["Energy", "Dance", "Happy", "Acoustic"], sound[0])]
         matches = run_query(SIMILAR_SQL, (track_id, 4, False))
         found = covers(album_cover, tuple((m[4], m[0], m[1] or "") for m in matches))
         lines = "".join(
@@ -156,6 +168,10 @@ def panel(run_query, album_cover, spotify_link, song_page_link, row, stats) -> N
             '<div class="panel-sounds"><div class="your-label panel-label">SOUNDS LIKE</div>'
             + (lines or '<div class="your-note">No close matches found.</div>') + '</div>',
             unsafe_allow_html=True)
+        phone["matches"] = [{"name": m[0], "artist": m[1] or "", "url": "?song=" + quote(m[4]),
+                             "cover": url or "", "pct": max(0, round(100 * (1 - float(m[3]))))}
+                            for m, url in zip(matches, found)]
+    return phone
 
 
 def show(run_query, album_cover, spotify_link, song_page_link, chart_sql: str) -> None:
@@ -197,10 +213,13 @@ def show(run_query, album_cover, spotify_link, song_page_link, chart_sql: str) -
     keys = [row["key"] for row in rows]
     picked = clicked if clicked in keys else keys[0]
 
+    # The panel is filled in first so its facts can go to the chart list
+    # too (the phone layout shows them under the song you tap). It still
+    # shows on the right.
     left, right = st.columns([1.7, 1], gap="large")
-    with left:
-        chart_list(rows=rows, picked=picked, key="chart_pick", default=None)
     with right:
         i = keys.index(picked)
-        panel(run_query, album_cover, spotify_link, song_page_link, chart[i],
-              (rows[i]["peak"], rows[i]["days"]))
+        detail = panel(run_query, album_cover, spotify_link, song_page_link, chart[i],
+                       (rows[i]["peak"], rows[i]["days"]))
+    with left:
+        chart_list(rows=rows, picked=picked, detail=detail, key="chart_pick", default=None)
