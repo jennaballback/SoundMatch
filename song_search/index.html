@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <style>
   html, body {
     margin: 0; padding: 0; background: transparent; color: #ffffff;
@@ -145,7 +145,7 @@
         const words = document.createElement("div");
         words.className = "text";
         // textContent (not innerHTML) so a song name can't break the page.
-        words.textContent = song.name + " ";
+        words.textContent = song.name + (song.xmas ? " \uD83C\uDF84" : "") + " ";
         const who = document.createElement("span");
         who.className = "artist";
         who.textContent = "- " + song.artist;

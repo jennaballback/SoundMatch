@@ -76,7 +76,8 @@ def fetch_from_apple() -> dict:
                "listeners": None,
                "@attr": {"rank": str(i)},
                "apple_id": song.get("id"),
-               "url": song.get("url")}
+               "url": song.get("url"),
+               "genres": [g.get("name") for g in song.get("genres", [])]}
               for i, song in enumerate(songs)]
     return {"source": "apple_music", "tracks": {"track": tracks}}
 
@@ -152,6 +153,15 @@ def main() -> None:
             for track in tracks:
                 track["apple_artist"] = track["artist"]["name"]
                 track["artist"]["name"] = main_artist(track["apple_artist"], known)
+            # Christmas votes from Apple's genres (sql/010_christmas.sql).
+            cur.execute("SELECT to_regclass('christmas_votes') IS NOT NULL")
+            if cur.fetchone()[0]:
+                for track in tracks:
+                    if any(g and ("holiday" in g.lower() or "christmas" in g.lower())
+                           for g in track.get("genres", [])):
+                        cur.execute("""
+                            INSERT INTO christmas_votes VALUES (lower(%s), lower(%s), 'apple', true)
+                            ON CONFLICT DO NOTHING""", (track["name"], track["artist"]["name"]))
 
         # 2. LOAD: one row per day. Re-running the same day overwrites it.
         cur.execute(

@@ -291,6 +291,21 @@ def title_key(title: str) -> str:
     return " ".join(re.sub(r"[\W_]+", " ", re.sub(r"\[.*?\]", " ", title or "").casefold()).split())
 
 
+def christmas_vote(cur: psycopg.Cursor, found: dict, name: str, artist: str) -> None:
+    """If Deezer files the song's album under Christmas or Holiday, save a vote."""
+    cur.execute("SELECT to_regclass('christmas_votes') IS NOT NULL")
+    if not cur.fetchone()[0] or not found.get("album"):
+        return
+    try:
+        album = requests.get(f"https://api.deezer.com/album/{found['album']['id']}", timeout=30).json()
+    except (requests.RequestException, ValueError):
+        return
+    genres = [g.get("name", "").lower() for g in album.get("genres", {}).get("data", [])]
+    if any("christmas" in g or "holiday" in g for g in genres):
+        cur.execute("""INSERT INTO christmas_votes VALUES (lower(%s), lower(%s), 'deezer', true)
+                       ON CONFLICT DO NOTHING""", (name, artist))
+
+
 def main() -> None:
     load_dotenv(ROOT / ".env")
     parser = argparse.ArgumentParser(description="Estimate mood scores for chart songs missing from the catalog.")
@@ -347,6 +362,7 @@ def main() -> None:
                        "artist": chart_artist, "genre": genre, "duration_ms": duration_ms,
                        "chart_name": chart_name, "chart_artist": chart_artist,
                        **sound, **moods})
+            christmas_vote(cur, found, chart_name, chart_artist)
             conn.commit()
             added += 1
             print(f"{label}: {genre}, {sound['tempo'] or 0:.0f} BPM, "
@@ -358,6 +374,10 @@ def main() -> None:
         cur.execute("SELECT to_regclass('features_ranked') IS NOT NULL")
         if added and cur.fetchone()[0]:
             cur.execute("REFRESH MATERIALIZED VIEW features_ranked")
+        cur.execute("SELECT to_regproc('refresh_christmas') IS NOT NULL")
+        if cur.fetchone()[0]:
+            cur.execute("SELECT refresh_christmas()")
+            print(f"Christmas marks changed on {cur.fetchone()[0]} songs.")
         conn.commit()
 
     print(f"\nAdded {added} songs to the catalog with estimated mood scores.")

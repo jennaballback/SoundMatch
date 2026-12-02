@@ -1,4 +1,4 @@
-﻿"""One song's page (app.py's song_page calls show).
+"""One song's page (app.py's song_page calls show).
 
   1. The green fade header: the album cover, the song's name, a line of
      links (artist, genres) and facts (language, album), stat tiles
@@ -47,7 +47,7 @@ def facts_line(artist, language, genres, album) -> str:
     return '<span class="dot">&middot;</span>'.join(parts)
 
 
-def header(song: tuple, cover, days: list, spotify_link) -> None:
+def header(song: tuple, cover, days: list, spotify_link, christmas: bool = False) -> None:
     (track_id, name, artist, language, popularity, album, *features, genres) = song
     tiles = stat(str(popularity), "POPULARITY") if popularity is not None else ""
     if features[6] is not None:
@@ -65,7 +65,7 @@ def header(song: tuple, cover, days: list, spotify_link) -> None:
         with right:
             st.markdown(
                 '<div class="chart-hero sd-head"><div class="kicker">SONG</div>'
-                f'<div class="title">{html.escape(name)}</div>'
+                f'<div class="title">{html.escape(name)}{" &#127876;" if christmas else ""}</div>'
                 f'<div class="sd-facts">{facts_line(artist, language, genres, album)}</div>'
                 + (f'<div class="gd-stats">{tiles}</div>' if tiles else "") + '</div>',
                 unsafe_allow_html=True)
@@ -135,9 +135,9 @@ def chart_card(run_query, days: list) -> None:
 
 
 def show(run_query, album_cover, spotify_link, song: tuple, days: list,
-         matches: list, catalog_avg) -> None:
+         matches: list, catalog_avg, christmas: bool = False) -> None:
     (track_id, name, artist, language, popularity, album, *features, genres) = song
-    header(song, album_cover(track_id, name, artist or ""), days, spotify_link)
+    header(song, album_cover(track_id, name, artist or ""), days, spotify_link, christmas)
     left, right = st.columns([1.5, 1], gap="large")
     with left:
         match_list(album_cover, matches)

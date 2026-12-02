@@ -1,4 +1,4 @@
-﻿"""The US top tracks page (app.py calls show).
+"""The US top tracks page (app.py calls show).
 
   1. A green fade across the top of the page with the title.
   2. The little chart date calendar (chart_calendar/index.html) beside the
@@ -36,6 +36,14 @@ chart_calendar = components.declare_component(
 DATES_SQL = "SELECT DISTINCT chart_date FROM chart_entries ORDER BY chart_date DESC"
 
 # The newest saved chart before a day (usually yesterday).
+# Christmas songs on one day's chart (sql/010). A song not in the catalog
+# yet is judged by its title words and votes.
+CHRISTMAS_SQL = """
+SELECT c.rank, coalesce(t.is_christmas, christmas_song(c.lastfm_track_name, c.lastfm_artist_name))
+FROM chart_entries c LEFT JOIN tracks t ON t.track_id = c.track_id
+WHERE c.chart_date = %s
+"""
+
 PREV_DATE_SQL = "SELECT max(chart_date) FROM chart_entries WHERE chart_date < %s"
 
 # For every song: its best rank and how many days it was on the chart, up
@@ -174,13 +182,14 @@ def show(run_query, album_cover, spotify_link, song_page_link, chart_sql: str) -
     with top:
         header(day, len(chart), prev_day)
 
+    xmas = {r[0]: r[1] for r in run_query(CHRISTMAS_SQL, (day,))}
     rows = []
     for r in chart:
         move, moved = movement(r[0], r[6]) if prev_day else (None, 0)
         best, days = history.get(((r[1] or "").lower(), (r[2] or "").lower()), (r[0], 1))
         rows.append({"key": song_key(r[1], r[2]), "rank": r[0], "name": r[1],
                      "artist": r[2] or "", "track_id": r[4] or "", "move": move,
-                     "moved": moved, "peak": best, "days": days})
+                     "moved": moved, "peak": best, "days": days, "xmas": bool(xmas.get(r[0]))})
 
     # Which song is open on the right: the one you clicked last, or the
     # number one song until you click (or when it's not on this day's chart).

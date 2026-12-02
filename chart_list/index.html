@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <style>
   html, body {
     margin: 0; padding: 0; background: transparent; color: #ffffff; overflow: hidden;
@@ -94,7 +94,7 @@
       cover.setAttribute("data-key", row.key);
       const text = document.createElement("div");
       text.className = "text";
-      text.appendChild(cell("div", "name", row.name));
+      text.appendChild(cell("div", "name", row.name + (row.xmas ? " \uD83C\uDF84" : "")));
       text.appendChild(cell("div", "artist", row.artist));
       el.appendChild(text);
       el.appendChild(cell("div", "peak", "#" + row.peak));

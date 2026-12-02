@@ -1,4 +1,4 @@
-﻿-- =====================================================================
+-- =====================================================================
 -- 005_similar_songs.sql : the similar-songs search
 --
 -- Saves the search as a function, so anything (psql, Python, the
@@ -31,7 +31,8 @@ RETURNS TABLE (name text, artist text, language text, distance numeric, track_id
 LANGUAGE sql STABLE
 AS $$
 WITH seed AS (
-  SELECT f.*, t.name AS seed_name, t.language AS seed_language
+  SELECT f.*, t.name AS seed_name, t.language AS seed_language,
+         t.is_christmas AS seed_christmas
   FROM audio_features f
   JOIN tracks t ON t.track_id = f.track_id
   WHERE f.track_id = seed_id
@@ -63,6 +64,7 @@ scored AS (
   LEFT JOIN same_genre sg ON sg.track_id = f.track_id
   WHERE lower(t.name) <> lower(s.seed_name)
     AND (NOT same_language OR t.language = s.seed_language)
+    AND t.is_christmas = s.seed_christmas   -- Christmas songs only suggest each other (sql/010)
 ),
 one_per_song AS (
   SELECT DISTINCT ON (lower(name), artist) name, artist, language, distance, track_id

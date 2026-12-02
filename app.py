@@ -60,10 +60,10 @@ DSN = os.environ.get("DATABASE_URL", "postgresql://music:music@localhost:5432/mu
 # songs several times, once per genre), the most popular one. Then songs
 # whose name starts with what you typed come first, most popular first.
 SUGGEST_SQL = """
-SELECT track_id, name, artist, language
+SELECT track_id, name, artist, language, is_christmas
 FROM (
     SELECT DISTINCT ON (lower(t.name), lower(a.name))
-           t.track_id, t.name, a.name AS artist, t.language, t.popularity,
+           t.track_id, t.name, a.name AS artist, t.language, t.popularity, t.is_christmas,
            t.name ILIKE %(starts)s AS name_starts
     FROM tracks t
     JOIN track_artists ta ON ta.track_id = t.track_id AND ta.position = 1
@@ -365,7 +365,7 @@ def suggest_songs(text: str) -> list[dict]:
     if not words:
         return []
     rows = run_query(SUGGEST_SQL, {"words": words, "starts": like_pattern(text) + "%"})
-    return [{"track_id": r[0], "name": r[1], "artist": r[2], "language": r[3] or ""}
+    return [{"track_id": r[0], "name": r[1], "artist": r[2], "language": r[3] or "", "xmas": bool(r[4])}
             for r in rows]
 
 
@@ -695,8 +695,9 @@ def song_page(track_id: str) -> None:
                             track_id=track_id, artist=artist or "")
     days = run_query(SONG_CHART_SQL, {"name": name, "track_id": track_id})
     matches = run_query(SIMILAR_SQL, (track_id, 10, False))
+    christmas = run_query("SELECT is_christmas FROM tracks WHERE track_id = %s", (track_id,))[0][0]
     song_detail.show(run_query, album_cover, spotify_link, song, days, matches,
-                     catalog_profile())
+                     catalog_profile(), christmas=christmas)
 
 
 # A chart song that isn't in the catalog: its rank on every chart day,
